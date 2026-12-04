@@ -911,16 +911,44 @@ function syncEspn_(full, maxDays) {
   });
   saveMeta_(M);
 
-  var doc = {season: SEASON, inj: NBA.inj || {}, injd: NBA.injd || {}, news: NBA.news || [], live: live || NBA.live || null, own: NBA.own || null, ownAt: NBA.ownAt || null, wv: NBA.wv || {}, outAt: NBA.outAt || {}, injAt: NBA.injAt || 0, at: now};
+  var doc = {season: SEASON, sch: NBA.sch || {}, inj: NBA.inj || {}, injd: NBA.injd || {}, news: NBA.news || [], live: live || NBA.live || null, own: NBA.own || null, ownAt: NBA.ownAt || null, wv: NBA.wv || {}, outAt: NBA.outAt || {}, injAt: NBA.injAt || 0, at: now};
   if (full) {
     try { var ij = injuries_(); doc.outAt = outAt_(doc.inj, ij[0], doc.outAt, now); doc.inj = ij[0]; doc.injd = ij[1]; doc.injAt = now; } catch (e) { log.push('injuries failed: ' + e); }
     try { doc.news = news_(doc.news, now); } catch (e) { log.push('news failed: ' + e); }
     try { var rn = rss_(doc.news, doc, now); doc.news = rn[0]; if (rn[1]) log.push(rn[1]); } catch (e) { log.push('rss failed: ' + e); }
     try { var o = ownership_(LG); if (o) { doc.own = o; doc.ownAt = now; } } catch (e) { log.push('ownership skipped: ' + e); }
     try { var w = waiverList_(LG); if (w) doc.wv = w; } catch (e) { log.push('waivers skipped: ' + e); }
+    try { doc.sch = schedule_(TODAY, NBA.sch); } catch (e) { log.push('schedule skipped: ' + e); }
   }
   putDoc_('nba', SEASON, doc);
   return (full ? 'Full pull. ' : 'Live pull. ') + log.join('; ');
+}
+
+/* NBA games for yesterday through two weeks out, straight from ESPN's scoreboard
+   ({day: "HOME.AWAY.minuteET;..."}). The app's built-in schedule was made before the NBA
+   filled its Cup dates; these days replace it (BUG-395). A day ESPN doesn't answer keeps
+   what was saved before. Cup games with teams still TBD, the Cup final (it doesn't count
+   for fantasy) and postponed games are left out. */
+function schedule_(TODAY, old) {
+  var out = {}, sps = [], sp;
+  for (sp in old || {}) if (+sp >= TODAY - 1) out[sp] = old[sp];
+  for (sp = Math.max(1, TODAY - 1); sp <= Math.min(SEASON_END, TODAY + 13); sp++) sps.push(sp);
+  var sbs = getAllJson_(sps.map(function (d) { return ESPN + '/scoreboard?dates=' + dayStr_(d, 'yyyyMMdd') + '&limit=50'; }));
+  sps.forEach(function (d, k) {
+    var sb = sbs[k];
+    if (!sb || !sb.events) return;
+    var gs = [];
+    sb.events.forEach(function (ev) {
+      var c = g_(ev, 'competitions', 0) || {}, h = null, a = null;
+      if (g_(c, 'type', 'abbreviation') === 'CC') return;
+      if (((c.status || ev.status || {}).type || {}).name === 'STATUS_POSTPONED') return;
+      (c.competitors || []).forEach(function (x) { var ab = g_(x, 'team', 'abbreviation'); if (x.homeAway === 'home') h = ab; else a = ab; });
+      if (!h || !a || h === 'TBD' || a === 'TBD') return;
+      gs.push(h + '.' + a + '.' + etMin_(ev.date));
+    });
+    out[d] = gs.join(';');
+  });
+  return out;
 }
 
 function syncSettings_(L, LG) {

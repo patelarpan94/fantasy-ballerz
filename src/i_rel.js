@@ -4,6 +4,8 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"2.96",date:"2026-12-04",title:"NBA Cup week games are back",notes:[
+    ["395","Fix","The NBA schedule built into the app was made before the NBA filled in its Cup dates, so from Dec 4 to Dec 12 most real games were missing. That made games left show 0 (the Matchup screen showed 0 games remaining for teams with games still to play), and the same gap threw off win chances, projections, the planner, streaming and next-week game counts. The app now has ESPN's real schedule for those days, and every hour it also checks ESPN's scoreboard for the next two weeks, so Cup knockout games show up once the teams are set and moved or postponed games get fixed on their own. The Cup final is left out because it doesn't count for fantasy."]]},
   {v:"2.95",date:"2026-11-23",title:"Future matchups play your best lineup",notes:[
     ["394","Fix","ESPN only lets you set a lineup inside the current matchup, so for later matchups the app was just carrying today's lineup forward (sitting players who had games and starting players who didn't). Every day after this matchup now uses the best lineup from each roster instead: healthy players with a game start, ranked best first and fitted to the position slots; OUT players start again from their expected return date; IR stays on IR. Today, past days and the rest of this matchup still use the lineup actually set. Projections, win chances, games left and lineups for later matchups all follow it."]]},
   {v:"2.94",date:"2026-11-23",title:"Keeps your place",notes:[

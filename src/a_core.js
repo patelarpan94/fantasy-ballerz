@@ -38,6 +38,11 @@ const SCHED={};
 for(const [t,str] of Object.entries(SCHED_RAW)){SCHED[t]={};if(!str)continue;str.split(";").forEach(g=>{const [sp,o,hm,m]=g.split(".");SCHED[t][+sp]=[o,hm==="1",m===""?null:+m];});}
 const gameOn=(t,sp)=>SCHED[t]?.[sp];
 const anyGame=sp=>Object.values(SCHED).some(t=>t[sp]);
+// days pulled from ESPN's scoreboard (nba.sch {day:"HOME.AWAY.min;..."}) replace the built-in schedule (BUG-395)
+function applySch(sch){if(!sch)return;for(const [k,str] of Object.entries(sch)){const sp=+k;if(!(sp>0))continue;
+  for(const t in SCHED)delete SCHED[t][sp];
+  (str?str.split(";"):[]).forEach(g=>{const [h,a,m]=g.split(".");if(!h||!a)return;const mm=m===""||m==null?null:+m;
+    (SCHED[h]=SCHED[h]||{})[sp]=[a,true,mm];(SCHED[a]=SCHED[a]||{})[sp]=[h,false,mm];});}}
 
 // Player pool: ESPN 2026-27 preseason projections. [name, NBA team, eligible slots, preseason rank, season totals]
 const POOL_RAW=/*POOL*/;
@@ -97,6 +102,7 @@ const ZERO=()=>new Array(10).fill(0);
 // ---- players: projections plus everything the stats feed has seen ----
 function buildDir(){
   DIR={};DAYLINES={};INJ=(NBA&&NBA.inj)||{};
+  applySch(NBA&&NBA.sch);
   POOL_RAW.forEach(([n,t,el,rk,tot])=>DIR[n]={n,t,el:[...new Set([...el,11])],rk,pj:tot});
   const ss={};
   Object.keys(STATS).map(Number).sort((a,b)=>a-b).forEach(sp=>{const S=STATS[sp];
