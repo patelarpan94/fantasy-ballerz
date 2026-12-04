@@ -15,9 +15,10 @@ seg = src_build[src_build.index("body = ("):]; seg = seg[:seg.index("\n\n")]
 names = {"c": "c_views.js", "oh": "o_hist.js", "ps": "p_shots.js", "zs": "z_style.js", "d": "d_app.js"}
 files = [m.group(1) or names[m.group(2)] for m in re.finditer(r'r\("([a-z0-9_]+\.js)"\)|\b(c|oh|ps|zs|d)\b(?=\s*[+)])', seg)]
 b = r("baseline-week-board.html").split("\n")
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import sched_fix
 data = json.loads(b[490][len("const DATA="):].rstrip(";"))
 css = "\n".join(b[2:352]); svg = "\n".join(b[394:403])
-a = r("a_core.js").replace("/*SCHED*/", json.dumps(data["S"], separators=(",", ":"))).replace("/*POOL*/", r("pool_compact.json"))
+a = r("a_core.js").replace("/*SCHED*/", json.dumps(sched_fix.apply(data["S"]), separators=(",", ":"))).replace("/*POOL*/", r("pool_compact.json"))
 ids = {}
 for f in sorted(os.listdir(os.path.join(ROOT, "hist"))):
     if f.endswith(".json"):
