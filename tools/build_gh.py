@@ -49,7 +49,8 @@ def sub(text, old, new, name, count=1):
 
 b = open(BASE, encoding="utf-8").read().split("\n")
 data = json.loads(b[490][len("const DATA="):].rstrip(";"))
-sched = json.dumps(data["S"], separators=(",", ":"))
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import sched_fix
+sched = json.dumps(sched_fix.apply(data["S"]), separators=(",", ":"))   # ESPN's real days (NBA Cup dates, BUG-395)
 pool = r("pool_compact.json")
 css = "\n".join(b[2:352]); svg = "\n".join(b[394:403])
 
