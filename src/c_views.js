@@ -238,12 +238,37 @@ function actionBtn(r){
 // ESPN % rostered across all leagues, with the latest daily change
 const rostPct=n=>{const o=NBA?.own?.[n];return o?o[0]:null;};
 const rostTxt=(n,cls="")=>{const o=NBA?.own?.[n];if(!o)return "–";const c=+o[1]||0;return `${(+o[0]).toFixed(1)}%${Math.abs(c)>=.05?` <span class="rch ${c>0?"up":"dn"}${cls}">${c>0?"▲":"▼"}${Math.abs(c).toFixed(1)}</span>`:""}`;};
+/* SEASON SHOOTING (2.97, BUG-396): Players › Categories | Shooting | All stats.
+   FGM/FGA/FTM/FTA/3PM/PTS from the stats feed (or ESPN's projection); 3PA, OREB, DREB, TO, PF, DD from
+   this season's box scores (shOf in zb_pcmp). DD is always a season count. */
+let APST="cat";try{APST=localStorage.getItem("dfApStat")||"cat";}catch(e){}
+const SHC=[{k:"fgm",l:"FGM",tip:"Field goals made"},{k:"fga",l:"FGA",tip:"Field goal attempts (shots taken)"},{k:"fgp",l:"FG%",p:1,tip:"Field goal %"},
+  {k:"tpm",l:"3PM",tip:"Threes made"},{k:"tpa",l:"3PA",tip:"Three-point attempts"},{k:"tpp",l:"3P%",p:1,tip:"Three-point %"},
+  {k:"ftm",l:"FTM",tip:"Free throws made"},{k:"fta",l:"FTA",tip:"Free throw attempts"},{k:"ftp",l:"FT%",p:1,tip:"Free throw %"},
+  {k:"ts",l:"TS%",p:1,tip:"True shooting %: points per shot, counting threes and free throws"},{k:"oreb",l:"OREB",tip:"Offensive rebounds"},{k:"dreb",l:"DREB",tip:"Defensive rebounds"},
+  {k:"to",l:"TO",tip:"Turnovers"},{k:"pf",l:"PF",tip:"Personal fouls"},{k:"dd",l:"DD",n:1,tip:"Double-doubles this season (10+ in two of PTS, REB, AST, STL, BLK)"}];
+const SH_FEED={fgm:K.FGM,fga:K.FGA,tpm:K.TPM,ftm:K.FTM,fta:K.FTA,pts:K.PTS};
+// one shooting stat for a Players row (or a player name): per game, or the season total
+function shVal(r,k,tot){
+  const n=typeof r==="string"?r:r.n,src=typeof r==="string"?(DIR[n]?.ss||null):apSrc(r),H=apMode==="proj"&&typeof r!=="string"?null:(typeof shOf==="function"?shOf(n):null);
+  const F=src&&src[11]?src:null,g=F?F[11]:0,per=(v,gp)=>v==null?null:tot?v:v/(gp||1);
+  if(SH_FEED[k]!=null)return F?per(F[SH_FEED[k]],g):null;
+  if(k==="fgp")return F&&F[K.FGA]?F[K.FGM]/F[K.FGA]:null;
+  if(k==="ftp")return F&&F[K.FTA]?F[K.FTM]/F[K.FTA]:null;
+  if(k==="ts"){if(!F)return null;const a=F[K.FGA]+.44*F[K.FTA];return a?F[K.PTS]/(2*a):null;}
+  if(!H||!H.g)return null;
+  if(k==="tpp")return H.tpa?H.tpm/H.tpa:null;
+  if(k==="dd")return H.dd;
+  return per(H[k],H.g);
+}
+const shFmt=(v,x,tot)=>v==null?"–":x.p?(x.k==="ts"?(v*100).toFixed(1):v.toFixed(3).replace(/^0/,"")):x.n||tot?String(Math.round(v)):v.toFixed(1);
 function allView(){
   const tot=pjMode==="tot",all=allPlayers(),sr=seasonRanked();
   let list=all.filter(r=>matches(r.n)&&(!apTop||(rankOf(r,sr)!=null&&rankOf(r,sr)<=apTop))&&(apPos==="all"||(r.el||[]).includes(SLOT_ID[apPos]))&&(apOwn==="all"||(apOwn==="fa"?r.oid===0:apOwn==="ros"?r.oid!==0:String(r.oid)===apOwn)));
   const leftOf=r=>DAYS.filter(sp=>upcoming(r.t,sp)&&gameOn(r.t,sp)).length;
   const keyOf={rank:r=>-(rankOf(r,sr)??9999),name:r=>r.n,team:r=>r.own,left:leftOf,rost:r=>rostPct(r.n)??-1,gp:r=>statOf(apSrc(r),"gp",tot)??-1,min:r=>statOf(apSrc(r),"min",tot)??-1,usg:r=>apMode==="proj"?-1:(pcxUsgOf(r.n)??-1),pm:r=>apMode==="proj"?-1e9:(pcxPmOf(r.n,tot)??-1e9)};
   CATS.forEach(c=>keyOf[c[0]]=r=>statOf(apSrc(r),c,tot)??-1);
+  SHC.forEach(x=>keyOf["s_"+x.k]=r=>shVal(r,x.k,tot)??-1e9);
   const desc=!apSort.startsWith("-"),k=apSort.replace(/^-/,""),f=keyOf[k]||keyOf.rank;
   list.sort((a,b)=>{const x=f(a),y=f(b);const c=typeof x==="string"?x.localeCompare(y):(y-x);return desc?c:-c;});
   const shown=list.slice(0,300);
@@ -254,8 +279,9 @@ function allView(){
   const posT=`<div class="tabs sm">${["all","PG","SG","SF","PF","C"].map(x=>`<button data-appos="${x}" aria-selected="${apPos===x}">${x==="all"?"All":x}</button>`).join("")}</div>`;
   const more=`<div class="tabs sm"><button data-apmode="season" aria-selected="${apMode==="season"}">Season</button><button data-apmode="proj" aria-selected="${apMode==="proj"}">Projected</button></div>
     <div class="tabs sm"><button data-pjm2="pg" aria-selected="${!tot}">Per game</button><button data-pjm2="tot" aria-selected="${tot}">Totals</button></div>
+    <div class="tabs sm" role="group" aria-label="Stat columns">${[["cat","Categories"],["shoot","Shooting"],["all","All stats"]].map(([k,l])=>`<button data-apst="${k}" aria-selected="${APST===k}">${l}</button>`).join("")}</div>
     <div class="tabs sm">${[0,25,50,100,150].map(x=>`<button data-aptop="${x}" aria-selected="${apTop===x}">${x?"Top "+x:"Any rank"}</button>`).join("")}</div>`;
-  const moreSum=`${apMode==="proj"?"Projected":"Season"} · ${tot?"Totals":"Per game"} · ${apTop?"Top "+apTop:"Any rank"}`;
+  const moreSum=`${apMode==="proj"?"Projected":"Season"} · ${tot?"Totals":"Per game"} · ${{cat:"Categories",shoot:"Shooting",all:"All stats"}[APST]} · ${apTop?"Top "+apTop:"Any rank"}`;
   const ctl=PHONE()?`<div class="smode apctl">${ownSel}${posT}<details class="apmore"${APMORE?" open":""}><summary>More filters <span class="muted">${moreSum}</span></summary><div class="apmorein">${more}</div></details></div>`:`<div class="smode apctl">${ownSel}${posT}${more}</div>`;
   // columns: the player is pinned on the left; on phones the categories come right after him so stats show without scrolling
   const ph=PHONE(),cmpC={w:46,h:()=>"<th></th>",d:r=>{const on=CMP.includes(r.k);return `<td class="c cmpc"><button class="cmpb${on?" on":""}" data-cmp="${esc(r.k)}" aria-pressed="${on}" aria-label="Compare ${esc(r.n)}" title="Compare">${on?"✓":""}</button></td>`;}},
@@ -269,14 +295,17 @@ function allView(){
     pmC={w:ph?56:60,h:()=>th("pm","+/-"),d:r=>{const v=pcxPmOf(r.n,tot);return `<td class="r num${v==null?" zero":""}" title="Plus/minus ${tot?"this season":"per game"}: the team's scoring margin while he was on the court (data only, not a category)">${pmFmt(v,tot?0:1)}</td>`;}},
     statC=c=>({w:ph?(c==="min"?52:50):c==="gp"?48:c==="min"?60:64,h:()=>typeof c==="string"?th(c,c.toUpperCase()):th(c[0],c[0]),d:r=>{const v=statOf(apSrc(r),c,tot);return `<td class="r num${v==null?" zero":""}">${fmtStat(v,c,tot)}</td>`;}});
   const U=apMode==="proj"?[]:[usgC,pmC];
-  const cols=ph?[plC,...CATS.map(statC),leftC,rankC,rostC,teamC,statC("gp"),statC("min"),...U,cmpC]:[cmpC,plC,actC,teamC,rankC,rostC,leftC,statC("gp"),statC("min"),...U,...CATS.map(statC)];
+  // stat columns: the league's categories, the shooting set (makes, attempts, %, turnovers...), or both (2.97, BUG-396)
+  const catLab=new Set(CATS.map(c=>c[0])),shC=x=>({w:ph?(x.ma?62:50):x.ma?72:58,h:()=>th("s_"+x.k,x.l).replace("<th ",`<th title="${esc(x.tip)}" `),d:r=>{const v=shVal(r,x.k,tot);return `<td class="r num${v==null?" zero":""}">${shFmt(v,x,tot)}</td>`;}});
+  const SC=APST==="cat"?CATS.map(statC):APST==="shoot"?SHC.map(shC):[...CATS.map(statC),...SHC.filter(x=>!catLab.has(x.l)).map(shC)];
+  const cols=ph?[plC,...SC,leftC,rankC,rostC,teamC,statC("gp"),statC("min"),...U,cmpC]:[cmpC,plC,actC,teamC,rankC,rostC,leftC,statC("gp"),statC("min"),...U,...SC];
   const rows=shown.map(r=>`<tr${CMP.includes(r.k)?' class="cmpon"':""}>${cols.map(c=>c.d(r)).join("")}</tr>`).join("");
   const who=T?`Acting for <b>${esc(TEAMS[T]?.name||"")}</b> · ${rosterNow(T).length}/${ROSTER_MAX} on the roster${+L.addLimit?` · ${pickupTxt(T)}`:""}`:"Log in with your team code to add, drop and trade";
   if(APV==="market")return playersTop()+espnTrend()+marketHot();
   return ctl+compareView(all)+`<section class="panel team"><div class="teamhead"><span class="tn">${apOwn==="fa"?"Free agents":"Players"}</span><span class="sum">${who} · ${list.length} players · ${apMode==="proj"?projTag+" full season":"season so far"} ${tot?"totals":"per game"}</span></div>
   ${shown.length?`<div class="scroll apscroll"><table class="grid fa ap${ph?" apph":""}" style="width:${cols.reduce((t,c)=>t+c.w,0)}px;min-width:100%"><colgroup>${cols.map(c=>`<col style="width:${c.w}px">`).join("")}</colgroup>
   <thead><tr>${cols.map(c=>c.h()).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:noMatch()}
-  <p class="foot-note">${list.length>shown.length?`Showing the first ${shown.length}. Narrow with filters or search. `:""}Rank = ${apMode==="proj"||!sr?"ESPN preseason rank":"our season rank from per-game category stats"}. Rost % = share of all ESPN leagues that roster him, with the daily change. Left = games left this week. + adds a free agent, − drops one of yours, ⇄ offers a trade. +/- = plus/minus, the team's scoring margin with him on the court (data only, not a category). Tick the box on the left to compare up to 4 players. Tap a column to sort; tap again to reverse.</p></section>`;
+  <p class="foot-note">${list.length>shown.length?`Showing the first ${shown.length}. Narrow with filters or search. `:""}Rank = ${apMode==="proj"||!sr?"ESPN preseason rank":"our season rank from per-game category stats"}. Rost % = share of all ESPN leagues that roster him, with the daily change. Left = games left this week. + adds a free agent, − drops one of yours, ⇄ offers a trade. +/- = plus/minus, the team's scoring margin with him on the court (data only, not a category). ${APST!=="cat"?`Shooting: makes and attempts for the season so far (Totals) or per game. 3PA, 3P%, OREB, DREB, TO, PF and DD (double-doubles, always a season count) come from this season's box scores${apMode==="proj"?", so they're blank for ESPN projections":""}. `:""}Tick the box on the left to compare up to 4 players. Tap a column to sort; tap again to reverse.</p></section>`;
 }
 
 /* ---- sheets: add, drop, trade ---- */

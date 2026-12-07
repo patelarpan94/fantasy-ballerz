@@ -164,6 +164,17 @@ const pmFmt=(v,d=1)=>v==null?"–":(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d)
 function pcxPmIx(){const D=HDATA[HNOW];if(!D){if(!PCX_HN){PCX_HN=true;histNow().then(()=>{if(nav==="players")renderRosters();});}return null;}
   if(!D._pmN){const a=new Map();D.l.forEach(l=>{if(!l[4]||D.G[l[0]].ty!==2)return;const k=hNorm(D.p[l[1]][1]);let x=a.get(k);if(!x)a.set(k,x={s:0,g:0,d:{}});const v=+l[20]||0;x.s+=v;x.g++;x.d[D.G[l[0]].d]=v;});D._pmN=a;}
   return D._pmN;}
+// Season shooting + box-score totals (2.97, BUG-396, Arp: "we dont have shots taken count for the whole season"):
+// per player from this season's box scores (regular season): games, minutes, makes and attempts, 3PA,
+// offensive/defensive rebounds, turnovers, fouls and double-doubles. FGM/FGA/FTM/FTA also live in the plain
+// stats feed (p.ss); 3PA, OREB, DREB, TO, PF and DD only come from here.
+function shIx(){const D=HDATA[HNOW];if(!D){if(!PCX_HN){PCX_HN=true;histNow().then(()=>{if(nav==="players")renderRosters();});}return null;}
+  if(!D._shN){const a=new Map();D.l.forEach(l=>{if(!l[4]||D.G[l[0]].ty!==2)return;const k=hNorm(D.p[l[1]][1]);let x=a.get(k);
+    if(!x)a.set(k,x={g:0,min:0,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,oreb:0,dreb:0,reb:0,ast:0,stl:0,blk:0,to:0,pf:0,dd:0});
+    x.g++;x.min+=l[4];x.pts+=l[5];x.fgm+=l[6];x.fga+=l[7];x.tpm+=l[8];x.tpa+=l[9];x.ftm+=l[10];x.fta+=l[11];x.oreb+=l[12];x.dreb+=l[13];x.reb+=l[14];
+    x.ast+=l[15];x.stl+=l[16];x.blk+=l[17];x.to+=l[18];x.pf+=l[19];if([l[5],l[14],l[15],l[16],l[17]].filter(v=>v>=10).length>=2)x.dd++;});D._shN=a;}
+  return D._shN;}
+const shOf=n=>shIx()?.get(hNorm(n))||null;
 // {s: season total, g: games, d: {iso date: +/-}} or null
 const pcxPm=n=>pcxPmIx()?.get(hNorm(n))||null;
 const pcxPmOf=(n,tot)=>{const x=pcxPm(n);return x&&x.g?(tot?x.s:x.s/x.g):null;};
@@ -172,6 +183,29 @@ const pcxPmOf=(n,tot)=>{const x=pcxPm(n);return x&&x.g?(tot?x.s:x.s/x.g):null;};
 {const _pc=playerCard;playerCard=function(n){_pc(n);
   const acts=document.querySelector("#sheetBody .sheetacts");if(!acts||!allPlayers().some(r=>r.n===n))return;
   acts.insertAdjacentHTML("afterbegin",`<button class="btn ghost" data-pcxadd="${esc(n)}">${CMP.some(k=>k.slice(2)===n)?"Open compare":CMP.length?"Compare with "+CMP.length+" picked":"Compare with…"}</button>`);};}
+// player card: season shooting, per game and totals (2.97, BUG-396)
+function pcShootHtml(n){
+  const D=DIR[n]||{},F=D.ss&&D.ss[11]?D.ss:null,H=shOf(n),loading=!HDATA[HNOW];
+  if(!F&&!(H&&H.g))return `<p class="muted">No games this season yet.</p>`;
+  const g=F?F[11]:H.g,f1=v=>v.toFixed(1),ma=(m,a,t)=>m==null||a==null?"–":t?`${Math.round(m)}-${Math.round(a)}`:`${f1(m)}-${f1(a)}`,p3=v=>v==null?"–":v.toFixed(3).replace(/^0/,"");
+  const fgm=F?F[K.FGM]:H.fgm,fga=F?F[K.FGA]:H.fga,ftm=F?F[K.FTM]:H.ftm,fta=F?F[K.FTA]:H.fta,pts=F?F[K.PTS]:H.pts,min=F?F[K.MIN]:H.min;
+  const hv=(k,t)=>H&&H.g?(t?H[k]:H[k]/H.g):null,cnt=(v,t)=>v==null?"–":t?String(Math.round(v)):f1(v);
+  const row=(lab,t)=>{const d=t?1:g;return `<tr><td class="nm">${lab}</td><td class="num">${g}</td><td class="num">${cnt(min/d,t)}</td>
+    <td class="num">${ma(fgm/d,fga/d,t)}</td><td class="num">${p3(fga?fgm/fga:null)}</td>
+    <td class="num">${H&&H.g?ma(hv("tpm",t),hv("tpa",t),t):"–"}</td><td class="num">${p3(H&&H.tpa?H.tpm/H.tpa:null)}</td>
+    <td class="num">${ma(ftm/d,fta/d,t)}</td><td class="num">${p3(fta?ftm/fta:null)}</td>
+    <td class="num">${fga+fta?(pts/(2*(fga+.44*fta))*100).toFixed(1):"–"}</td>
+    <td class="num">${cnt(hv("oreb",t),t)}</td><td class="num">${cnt(hv("dreb",t),t)}</td><td class="num">${cnt(hv("to",t),t)}</td><td class="num">${cnt(hv("pf",t),t)}</td>
+    <td class="num">${t?(H&&H.g?H.dd:"–"):"–"}</td></tr>`;};
+  const hd=[["GP","Games played"],["MIN","Minutes"],["FG","Field goals made-attempted"],["FG%",""],["3P","Threes made-attempted"],["3P%",""],["FT","Free throws made-attempted"],["FT%",""],["TS%","True shooting %"],["OREB","Offensive rebounds"],["DREB","Defensive rebounds"],["TO","Turnovers"],["PF","Personal fouls"],["DD","Double-doubles"]];
+  return `<div class="scroll"><table class="lg pcstats pcshoot"><thead><tr><th class="nm">Season</th>${hd.map(([h,t])=>`<th${t?` title="${t}"`:""}>${h}</th>`).join("")}</tr></thead><tbody>${row("Per game",false)}${row("Totals",true)}</tbody></table></div>
+  <p class="muted pcshootn">${loading?"Loading 3PA, rebounds, turnovers and fouls from this season's box scores…":"3P, OREB, DREB, TO, PF and DD come from this season's box scores (regular season)."}</p>`;
+}
+{const _pc2=playerCard;playerCard=function(n){_pc2(n);
+  const st=document.querySelector("#sheetBody .pcstats");if(!st)return;
+  const box=document.createElement("div");box.className="pcshootw";box.dataset.n=n;box.innerHTML=`<h3>Season shooting</h3>${pcShootHtml(n)}`;
+  st.closest(".scroll").after(box);
+  if(!HDATA[HNOW])histNow().then(()=>{const b=document.querySelector("#sheetBody .pcshootw");if(b&&b.dataset.n===n)b.innerHTML=`<h3>Season shooting</h3>${pcShootHtml(n)}`;});};}
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-pcx]");if(b){const [k,v]=b.dataset.pcx.split(":");PCX[k]=v;savePCX();return renderRosters();}
   const a=e.target.closest("[data-pcxadd]");if(!a)return;e.preventDefault();e.stopPropagation();

@@ -69,6 +69,7 @@ function renderRosters(){
   el.querySelectorAll("[data-trksel]").forEach(s=>s.onchange=()=>{TRK[s.dataset.trksel]=+s.value;if(s.dataset.trksel==="to")TRK.toLatest=+s.value===weekOf(Math.min(TODAY,SEASON_END))[0];if(TRK.from>TRK.to){if(s.dataset.trksel==="from")TRK.to=TRK.from;else TRK.from=TRK.to;}saveTrk();renderRosters();});
   el.querySelectorAll("[data-pjmode]").forEach(b=>b.onclick=()=>{pjMode=b.dataset.pjmode;try{localStorage.setItem("dfPjMode",pjMode)}catch(e){}renderRosters();});
   el.querySelectorAll("[data-apmode]").forEach(b=>b.onclick=()=>{apMode=b.dataset.apmode;try{localStorage.setItem("dfApMode",apMode)}catch(e){}renderRosters();});
+  el.querySelectorAll("[data-apst]").forEach(b=>b.onclick=()=>{APST=b.dataset.apst;try{localStorage.setItem("dfApStat",APST)}catch(e){}renderRosters();});
   el.querySelectorAll("[data-pjm2]").forEach(b=>b.onclick=()=>{pjMode=b.dataset.pjm2;try{localStorage.setItem("dfPjMode",pjMode)}catch(e){}renderRosters();});
   el.querySelectorAll("[data-apsort]").forEach(b=>b.onclick=()=>{const k=b.dataset.apsort;apSort=apSort===k?"-"+k:k;renderRosters();});
   el.querySelectorAll("[data-appos]").forEach(b=>b.onclick=()=>{apPos=b.dataset.appos;renderRosters();});
