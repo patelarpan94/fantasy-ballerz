@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261204094143", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261207172451", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -3109,12 +3109,37 @@ function actionBtn(r){
 // ESPN % rostered across all leagues, with the latest daily change
 const rostPct=n=>{const o=NBA?.own?.[n];return o?o[0]:null;};
 const rostTxt=(n,cls="")=>{const o=NBA?.own?.[n];if(!o)return "–";const c=+o[1]||0;return `${(+o[0]).toFixed(1)}%${Math.abs(c)>=.05?` <span class="rch ${c>0?"up":"dn"}${cls}">${c>0?"▲":"▼"}${Math.abs(c).toFixed(1)}</span>`:""}`;};
+/* SEASON SHOOTING (2.97, BUG-396): Players › Categories | Shooting | All stats.
+   FGM/FGA/FTM/FTA/3PM/PTS from the stats feed (or ESPN's projection); 3PA, OREB, DREB, TO, PF, DD from
+   this season's box scores (shOf in zb_pcmp). DD is always a season count. */
+let APST="cat";try{APST=localStorage.getItem("dfApStat")||"cat";}catch(e){}
+const SHC=[{k:"fgm",l:"FGM",tip:"Field goals made"},{k:"fga",l:"FGA",tip:"Field goal attempts (shots taken)"},{k:"fgp",l:"FG%",p:1,tip:"Field goal %"},
+  {k:"tpm",l:"3PM",tip:"Threes made"},{k:"tpa",l:"3PA",tip:"Three-point attempts"},{k:"tpp",l:"3P%",p:1,tip:"Three-point %"},
+  {k:"ftm",l:"FTM",tip:"Free throws made"},{k:"fta",l:"FTA",tip:"Free throw attempts"},{k:"ftp",l:"FT%",p:1,tip:"Free throw %"},
+  {k:"ts",l:"TS%",p:1,tip:"True shooting %: points per shot, counting threes and free throws"},{k:"oreb",l:"OREB",tip:"Offensive rebounds"},{k:"dreb",l:"DREB",tip:"Defensive rebounds"},
+  {k:"to",l:"TO",tip:"Turnovers"},{k:"pf",l:"PF",tip:"Personal fouls"},{k:"dd",l:"DD",n:1,tip:"Double-doubles this season (10+ in two of PTS, REB, AST, STL, BLK)"}];
+const SH_FEED={fgm:K.FGM,fga:K.FGA,tpm:K.TPM,ftm:K.FTM,fta:K.FTA,pts:K.PTS};
+// one shooting stat for a Players row (or a player name): per game, or the season total
+function shVal(r,k,tot){
+  const n=typeof r==="string"?r:r.n,src=typeof r==="string"?(DIR[n]?.ss||null):apSrc(r),H=apMode==="proj"&&typeof r!=="string"?null:(typeof shOf==="function"?shOf(n):null);
+  const F=src&&src[11]?src:null,g=F?F[11]:0,per=(v,gp)=>v==null?null:tot?v:v/(gp||1);
+  if(SH_FEED[k]!=null)return F?per(F[SH_FEED[k]],g):null;
+  if(k==="fgp")return F&&F[K.FGA]?F[K.FGM]/F[K.FGA]:null;
+  if(k==="ftp")return F&&F[K.FTA]?F[K.FTM]/F[K.FTA]:null;
+  if(k==="ts"){if(!F)return null;const a=F[K.FGA]+.44*F[K.FTA];return a?F[K.PTS]/(2*a):null;}
+  if(!H||!H.g)return null;
+  if(k==="tpp")return H.tpa?H.tpm/H.tpa:null;
+  if(k==="dd")return H.dd;
+  return per(H[k],H.g);
+}
+const shFmt=(v,x,tot)=>v==null?"–":x.p?(x.k==="ts"?(v*100).toFixed(1):v.toFixed(3).replace(/^0/,"")):x.n||tot?String(Math.round(v)):v.toFixed(1);
 function allView(){
   const tot=pjMode==="tot",all=allPlayers(),sr=seasonRanked();
   let list=all.filter(r=>matches(r.n)&&(!apTop||(rankOf(r,sr)!=null&&rankOf(r,sr)<=apTop))&&(apPos==="all"||(r.el||[]).includes(SLOT_ID[apPos]))&&(apOwn==="all"||(apOwn==="fa"?r.oid===0:apOwn==="ros"?r.oid!==0:String(r.oid)===apOwn)));
   const leftOf=r=>DAYS.filter(sp=>upcoming(r.t,sp)&&gameOn(r.t,sp)).length;
   const keyOf={rank:r=>-(rankOf(r,sr)??9999),name:r=>r.n,team:r=>r.own,left:leftOf,rost:r=>rostPct(r.n)??-1,gp:r=>statOf(apSrc(r),"gp",tot)??-1,min:r=>statOf(apSrc(r),"min",tot)??-1,usg:r=>apMode==="proj"?-1:(pcxUsgOf(r.n)??-1),pm:r=>apMode==="proj"?-1e9:(pcxPmOf(r.n,tot)??-1e9)};
   CATS.forEach(c=>keyOf[c[0]]=r=>statOf(apSrc(r),c,tot)??-1);
+  SHC.forEach(x=>keyOf["s_"+x.k]=r=>shVal(r,x.k,tot)??-1e9);
   const desc=!apSort.startsWith("-"),k=apSort.replace(/^-/,""),f=keyOf[k]||keyOf.rank;
   list.sort((a,b)=>{const x=f(a),y=f(b);const c=typeof x==="string"?x.localeCompare(y):(y-x);return desc?c:-c;});
   const shown=list.slice(0,300);
@@ -3125,8 +3150,9 @@ function allView(){
   const posT=`<div class="tabs sm">${["all","PG","SG","SF","PF","C"].map(x=>`<button data-appos="${x}" aria-selected="${apPos===x}">${x==="all"?"All":x}</button>`).join("")}</div>`;
   const more=`<div class="tabs sm"><button data-apmode="season" aria-selected="${apMode==="season"}">Season</button><button data-apmode="proj" aria-selected="${apMode==="proj"}">Projected</button></div>
     <div class="tabs sm"><button data-pjm2="pg" aria-selected="${!tot}">Per game</button><button data-pjm2="tot" aria-selected="${tot}">Totals</button></div>
+    <div class="tabs sm" role="group" aria-label="Stat columns">${[["cat","Categories"],["shoot","Shooting"],["all","All stats"]].map(([k,l])=>`<button data-apst="${k}" aria-selected="${APST===k}">${l}</button>`).join("")}</div>
     <div class="tabs sm">${[0,25,50,100,150].map(x=>`<button data-aptop="${x}" aria-selected="${apTop===x}">${x?"Top "+x:"Any rank"}</button>`).join("")}</div>`;
-  const moreSum=`${apMode==="proj"?"Projected":"Season"} · ${tot?"Totals":"Per game"} · ${apTop?"Top "+apTop:"Any rank"}`;
+  const moreSum=`${apMode==="proj"?"Projected":"Season"} · ${tot?"Totals":"Per game"} · ${{cat:"Categories",shoot:"Shooting",all:"All stats"}[APST]} · ${apTop?"Top "+apTop:"Any rank"}`;
   const ctl=PHONE()?`<div class="smode apctl">${ownSel}${posT}<details class="apmore"${APMORE?" open":""}><summary>More filters <span class="muted">${moreSum}</span></summary><div class="apmorein">${more}</div></details></div>`:`<div class="smode apctl">${ownSel}${posT}${more}</div>`;
   // columns: the player is pinned on the left; on phones the categories come right after him so stats show without scrolling
   const ph=PHONE(),cmpC={w:46,h:()=>"<th></th>",d:r=>{const on=CMP.includes(r.k);return `<td class="c cmpc"><button class="cmpb${on?" on":""}" data-cmp="${esc(r.k)}" aria-pressed="${on}" aria-label="Compare ${esc(r.n)}" title="Compare">${on?"✓":""}</button></td>`;}},
@@ -3140,14 +3166,17 @@ function allView(){
     pmC={w:ph?56:60,h:()=>th("pm","+/-"),d:r=>{const v=pcxPmOf(r.n,tot);return `<td class="r num${v==null?" zero":""}" title="Plus/minus ${tot?"this season":"per game"}: the team's scoring margin while he was on the court (data only, not a category)">${pmFmt(v,tot?0:1)}</td>`;}},
     statC=c=>({w:ph?(c==="min"?52:50):c==="gp"?48:c==="min"?60:64,h:()=>typeof c==="string"?th(c,c.toUpperCase()):th(c[0],c[0]),d:r=>{const v=statOf(apSrc(r),c,tot);return `<td class="r num${v==null?" zero":""}">${fmtStat(v,c,tot)}</td>`;}});
   const U=apMode==="proj"?[]:[usgC,pmC];
-  const cols=ph?[plC,...CATS.map(statC),leftC,rankC,rostC,teamC,statC("gp"),statC("min"),...U,cmpC]:[cmpC,plC,actC,teamC,rankC,rostC,leftC,statC("gp"),statC("min"),...U,...CATS.map(statC)];
+  // stat columns: the league's categories, the shooting set (makes, attempts, %, turnovers...), or both (2.97, BUG-396)
+  const catLab=new Set(CATS.map(c=>c[0])),shC=x=>({w:ph?(x.ma?62:50):x.ma?72:58,h:()=>th("s_"+x.k,x.l).replace("<th ",`<th title="${esc(x.tip)}" `),d:r=>{const v=shVal(r,x.k,tot);return `<td class="r num${v==null?" zero":""}">${shFmt(v,x,tot)}</td>`;}});
+  const SC=APST==="cat"?CATS.map(statC):APST==="shoot"?SHC.map(shC):[...CATS.map(statC),...SHC.filter(x=>!catLab.has(x.l)).map(shC)];
+  const cols=ph?[plC,...SC,leftC,rankC,rostC,teamC,statC("gp"),statC("min"),...U,cmpC]:[cmpC,plC,actC,teamC,rankC,rostC,leftC,statC("gp"),statC("min"),...U,...SC];
   const rows=shown.map(r=>`<tr${CMP.includes(r.k)?' class="cmpon"':""}>${cols.map(c=>c.d(r)).join("")}</tr>`).join("");
   const who=T?`Acting for <b>${esc(TEAMS[T]?.name||"")}</b> · ${rosterNow(T).length}/${ROSTER_MAX} on the roster${+L.addLimit?` · ${pickupTxt(T)}`:""}`:"Log in with your team code to add, drop and trade";
   if(APV==="market")return playersTop()+espnTrend()+marketHot();
   return ctl+compareView(all)+`<section class="panel team"><div class="teamhead"><span class="tn">${apOwn==="fa"?"Free agents":"Players"}</span><span class="sum">${who} · ${list.length} players · ${apMode==="proj"?projTag+" full season":"season so far"} ${tot?"totals":"per game"}</span></div>
   ${shown.length?`<div class="scroll apscroll"><table class="grid fa ap${ph?" apph":""}" style="width:${cols.reduce((t,c)=>t+c.w,0)}px;min-width:100%"><colgroup>${cols.map(c=>`<col style="width:${c.w}px">`).join("")}</colgroup>
   <thead><tr>${cols.map(c=>c.h()).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:noMatch()}
-  <p class="foot-note">${list.length>shown.length?`Showing the first ${shown.length}. Narrow with filters or search. `:""}Rank = ${apMode==="proj"||!sr?"ESPN preseason rank":"our season rank from per-game category stats"}. Rost % = share of all ESPN leagues that roster him, with the daily change. Left = games left this week. + adds a free agent, − drops one of yours, ⇄ offers a trade. +/- = plus/minus, the team's scoring margin with him on the court (data only, not a category). Tick the box on the left to compare up to 4 players. Tap a column to sort; tap again to reverse.</p></section>`;
+  <p class="foot-note">${list.length>shown.length?`Showing the first ${shown.length}. Narrow with filters or search. `:""}Rank = ${apMode==="proj"||!sr?"ESPN preseason rank":"our season rank from per-game category stats"}. Rost % = share of all ESPN leagues that roster him, with the daily change. Left = games left this week. + adds a free agent, − drops one of yours, ⇄ offers a trade. +/- = plus/minus, the team's scoring margin with him on the court (data only, not a category). ${APST!=="cat"?`Shooting: makes and attempts for the season so far (Totals) or per game. 3PA, 3P%, OREB, DREB, TO, PF and DD (double-doubles, always a season count) come from this season's box scores${apMode==="proj"?", so they're blank for ESPN projections":""}. `:""}Tick the box on the left to compare up to 4 players. Tap a column to sort; tap again to reverse.</p></section>`;
 }
 
 /* ---- sheets: add, drop, trade ---- */
@@ -4482,6 +4511,8 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"2.97",date:"2026-12-07",title:"Season shooting totals",notes:[
+    ["396","New","Players has a new Categories | Shooting | All stats switch. Shooting shows every player's makes and attempts for the season (FGM, FGA, 3PM, 3PA, FTM, FTA), FG%, 3P%, FT% and true shooting %, plus offensive and defensive rebounds, turnovers, fouls and double-doubles. It works with Per game and Totals, every column sorts, and the ⚙ gear can hide or move them. Player cards get a Season shooting table with per game and season totals."]]},
   {v:"2.96",date:"2026-12-04",title:"NBA Cup week games are back",notes:[
     ["395","Fix","The NBA schedule built into the app was made before the NBA filled in its Cup dates, so from Dec 4 to Dec 12 most real games were missing. That made games left show 0 (the Matchup screen showed 0 games remaining for teams with games still to play), and the same gap threw off win chances, projections, the planner, streaming and next-week game counts. The app now has ESPN's real schedule for those days, and every hour it also checks ESPN's scoreboard for the next two weeks, so Cup knockout games show up once the teams are set and moved or postponed games get fixed on their own. The Cup final is left out because it doesn't count for fantasy."]]},
   {v:"2.95",date:"2026-11-23",title:"Future matchups play your best lineup",notes:[
@@ -7188,6 +7219,17 @@ const pmFmt=(v,d=1)=>v==null?"–":(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d)
 function pcxPmIx(){const D=HDATA[HNOW];if(!D){if(!PCX_HN){PCX_HN=true;histNow().then(()=>{if(nav==="players")renderRosters();});}return null;}
   if(!D._pmN){const a=new Map();D.l.forEach(l=>{if(!l[4]||D.G[l[0]].ty!==2)return;const k=hNorm(D.p[l[1]][1]);let x=a.get(k);if(!x)a.set(k,x={s:0,g:0,d:{}});const v=+l[20]||0;x.s+=v;x.g++;x.d[D.G[l[0]].d]=v;});D._pmN=a;}
   return D._pmN;}
+// Season shooting + box-score totals (2.97, BUG-396, Arp: "we dont have shots taken count for the whole season"):
+// per player from this season's box scores (regular season): games, minutes, makes and attempts, 3PA,
+// offensive/defensive rebounds, turnovers, fouls and double-doubles. FGM/FGA/FTM/FTA also live in the plain
+// stats feed (p.ss); 3PA, OREB, DREB, TO, PF and DD only come from here.
+function shIx(){const D=HDATA[HNOW];if(!D){if(!PCX_HN){PCX_HN=true;histNow().then(()=>{if(nav==="players")renderRosters();});}return null;}
+  if(!D._shN){const a=new Map();D.l.forEach(l=>{if(!l[4]||D.G[l[0]].ty!==2)return;const k=hNorm(D.p[l[1]][1]);let x=a.get(k);
+    if(!x)a.set(k,x={g:0,min:0,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,oreb:0,dreb:0,reb:0,ast:0,stl:0,blk:0,to:0,pf:0,dd:0});
+    x.g++;x.min+=l[4];x.pts+=l[5];x.fgm+=l[6];x.fga+=l[7];x.tpm+=l[8];x.tpa+=l[9];x.ftm+=l[10];x.fta+=l[11];x.oreb+=l[12];x.dreb+=l[13];x.reb+=l[14];
+    x.ast+=l[15];x.stl+=l[16];x.blk+=l[17];x.to+=l[18];x.pf+=l[19];if([l[5],l[14],l[15],l[16],l[17]].filter(v=>v>=10).length>=2)x.dd++;});D._shN=a;}
+  return D._shN;}
+const shOf=n=>shIx()?.get(hNorm(n))||null;
 // {s: season total, g: games, d: {iso date: +/-}} or null
 const pcxPm=n=>pcxPmIx()?.get(hNorm(n))||null;
 const pcxPmOf=(n,tot)=>{const x=pcxPm(n);return x&&x.g?(tot?x.s:x.s/x.g):null;};
@@ -7196,6 +7238,29 @@ const pcxPmOf=(n,tot)=>{const x=pcxPm(n);return x&&x.g?(tot?x.s:x.s/x.g):null;};
 {const _pc=playerCard;playerCard=function(n){_pc(n);
   const acts=document.querySelector("#sheetBody .sheetacts");if(!acts||!allPlayers().some(r=>r.n===n))return;
   acts.insertAdjacentHTML("afterbegin",`<button class="btn ghost" data-pcxadd="${esc(n)}">${CMP.some(k=>k.slice(2)===n)?"Open compare":CMP.length?"Compare with "+CMP.length+" picked":"Compare with…"}</button>`);};}
+// player card: season shooting, per game and totals (2.97, BUG-396)
+function pcShootHtml(n){
+  const D=DIR[n]||{},F=D.ss&&D.ss[11]?D.ss:null,H=shOf(n),loading=!HDATA[HNOW];
+  if(!F&&!(H&&H.g))return `<p class="muted">No games this season yet.</p>`;
+  const g=F?F[11]:H.g,f1=v=>v.toFixed(1),ma=(m,a,t)=>m==null||a==null?"–":t?`${Math.round(m)}-${Math.round(a)}`:`${f1(m)}-${f1(a)}`,p3=v=>v==null?"–":v.toFixed(3).replace(/^0/,"");
+  const fgm=F?F[K.FGM]:H.fgm,fga=F?F[K.FGA]:H.fga,ftm=F?F[K.FTM]:H.ftm,fta=F?F[K.FTA]:H.fta,pts=F?F[K.PTS]:H.pts,min=F?F[K.MIN]:H.min;
+  const hv=(k,t)=>H&&H.g?(t?H[k]:H[k]/H.g):null,cnt=(v,t)=>v==null?"–":t?String(Math.round(v)):f1(v);
+  const row=(lab,t)=>{const d=t?1:g;return `<tr><td class="nm">${lab}</td><td class="num">${g}</td><td class="num">${cnt(min/d,t)}</td>
+    <td class="num">${ma(fgm/d,fga/d,t)}</td><td class="num">${p3(fga?fgm/fga:null)}</td>
+    <td class="num">${H&&H.g?ma(hv("tpm",t),hv("tpa",t),t):"–"}</td><td class="num">${p3(H&&H.tpa?H.tpm/H.tpa:null)}</td>
+    <td class="num">${ma(ftm/d,fta/d,t)}</td><td class="num">${p3(fta?ftm/fta:null)}</td>
+    <td class="num">${fga+fta?(pts/(2*(fga+.44*fta))*100).toFixed(1):"–"}</td>
+    <td class="num">${cnt(hv("oreb",t),t)}</td><td class="num">${cnt(hv("dreb",t),t)}</td><td class="num">${cnt(hv("to",t),t)}</td><td class="num">${cnt(hv("pf",t),t)}</td>
+    <td class="num">${t?(H&&H.g?H.dd:"–"):"–"}</td></tr>`;};
+  const hd=[["GP","Games played"],["MIN","Minutes"],["FG","Field goals made-attempted"],["FG%",""],["3P","Threes made-attempted"],["3P%",""],["FT","Free throws made-attempted"],["FT%",""],["TS%","True shooting %"],["OREB","Offensive rebounds"],["DREB","Defensive rebounds"],["TO","Turnovers"],["PF","Personal fouls"],["DD","Double-doubles"]];
+  return `<div class="scroll"><table class="lg pcstats pcshoot"><thead><tr><th class="nm">Season</th>${hd.map(([h,t])=>`<th${t?` title="${t}"`:""}>${h}</th>`).join("")}</tr></thead><tbody>${row("Per game",false)}${row("Totals",true)}</tbody></table></div>
+  <p class="muted pcshootn">${loading?"Loading 3PA, rebounds, turnovers and fouls from this season's box scores…":"3P, OREB, DREB, TO, PF and DD come from this season's box scores (regular season)."}</p>`;
+}
+{const _pc2=playerCard;playerCard=function(n){_pc2(n);
+  const st=document.querySelector("#sheetBody .pcstats");if(!st)return;
+  const box=document.createElement("div");box.className="pcshootw";box.dataset.n=n;box.innerHTML=`<h3>Season shooting</h3>${pcShootHtml(n)}`;
+  st.closest(".scroll").after(box);
+  if(!HDATA[HNOW])histNow().then(()=>{const b=document.querySelector("#sheetBody .pcshootw");if(b&&b.dataset.n===n)b.innerHTML=`<h3>Season shooting</h3>${pcShootHtml(n)}`;});};}
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-pcx]");if(b){const [k,v]=b.dataset.pcx.split(":");PCX[k]=v;savePCX();return renderRosters();}
   const a=e.target.closest("[data-pcxadd]");if(!a)return;e.preventDefault();e.stopPropagation();
@@ -7572,7 +7637,7 @@ let COLS_K;const colsSync=()=>{const lk=colsLk();if(lk!==COLS_K){COLS_K=lk;colsR
 function colsSave(){const lk=colsLk();if(!lk)return;try{localStorage.setItem(lk,JSON.stringify(COLS));}catch(e){}if(typeof savePrefs==="function")savePrefs();}
 // called by loadPrefs with the server's copy
 function colsLoad(c){if(!c||typeof c!=="object")return;colsSync();COLS=c;try{const lk=colsLk();if(lk)localStorage.setItem(lk,JSON.stringify(c));}catch(e){}if(L)try{render();}catch(e){}}
-const COL_STATS=()=>new Set([...(typeof CATS!=="undefined"?CATS.map(c=>String(c[0]).toUpperCase()):[]),"GP","MIN","USG%","+/-","PTS","REB","AST","STL","BLK","TO","3PM","FG%","FT%","3P%","TS%","FG","FT","FGA","FTA","3PA"]);
+const COL_STATS=()=>new Set([...(typeof CATS!=="undefined"?CATS.map(c=>String(c[0]).toUpperCase()):[]),"GP","MIN","USG%","+/-","PTS","REB","AST","STL","BLK","TO","3PM","FG%","FT%","3P%","TS%","FG","FT","FGA","FTA","3PA","FGM","FTM","OREB","DREB","PF","DD"]);
 const COL_DAY=/^(MON|TUE|WED|THU|FRI|SAT|SUN|MO|TU|WE|TH|FR|SA|SU)\b/;
 const colLabel=th=>{const c=th.cloneNode(true);c.querySelectorAll(".pvh,small,.colg,svg").forEach(x=>x.remove());return c.textContent.replace(/[↑↓▲▼]/g,"").replace(/\s+/g," ").trim();};
 // the player/team column, blank tool columns (compare tick, + − ⇄), Slot and day columns never move
@@ -13002,6 +13067,7 @@ function renderRosters(){
   el.querySelectorAll("[data-trksel]").forEach(s=>s.onchange=()=>{TRK[s.dataset.trksel]=+s.value;if(s.dataset.trksel==="to")TRK.toLatest=+s.value===weekOf(Math.min(TODAY,SEASON_END))[0];if(TRK.from>TRK.to){if(s.dataset.trksel==="from")TRK.to=TRK.from;else TRK.from=TRK.to;}saveTrk();renderRosters();});
   el.querySelectorAll("[data-pjmode]").forEach(b=>b.onclick=()=>{pjMode=b.dataset.pjmode;try{localStorage.setItem("dfPjMode",pjMode)}catch(e){}renderRosters();});
   el.querySelectorAll("[data-apmode]").forEach(b=>b.onclick=()=>{apMode=b.dataset.apmode;try{localStorage.setItem("dfApMode",apMode)}catch(e){}renderRosters();});
+  el.querySelectorAll("[data-apst]").forEach(b=>b.onclick=()=>{APST=b.dataset.apst;try{localStorage.setItem("dfApStat",APST)}catch(e){}renderRosters();});
   el.querySelectorAll("[data-pjm2]").forEach(b=>b.onclick=()=>{pjMode=b.dataset.pjm2;try{localStorage.setItem("dfPjMode",pjMode)}catch(e){}renderRosters();});
   el.querySelectorAll("[data-apsort]").forEach(b=>b.onclick=()=>{const k=b.dataset.apsort;apSort=apSort===k?"-"+k:k;renderRosters();});
   el.querySelectorAll("[data-appos]").forEach(b=>b.onclick=()=>{apPos=b.dataset.appos;renderRosters();});

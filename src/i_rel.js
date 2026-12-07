@@ -4,6 +4,8 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"2.97",date:"2026-12-07",title:"Season shooting totals",notes:[
+    ["396","New","Players has a new Categories | Shooting | All stats switch. Shooting shows every player's makes and attempts for the season (FGM, FGA, 3PM, 3PA, FTM, FTA), FG%, 3P%, FT% and true shooting %, plus offensive and defensive rebounds, turnovers, fouls and double-doubles. It works with Per game and Totals, every column sorts, and the ⚙ gear can hide or move them. Player cards get a Season shooting table with per game and season totals."]]},
   {v:"2.96",date:"2026-12-04",title:"NBA Cup week games are back",notes:[
     ["395","Fix","The NBA schedule built into the app was made before the NBA filled in its Cup dates, so from Dec 4 to Dec 12 most real games were missing. That made games left show 0 (the Matchup screen showed 0 games remaining for teams with games still to play), and the same gap threw off win chances, projections, the planner, streaming and next-week game counts. The app now has ESPN's real schedule for those days, and every hour it also checks ESPN's scoreboard for the next two weeks, so Cup knockout games show up once the teams are set and moved or postponed games get fixed on their own. The Cup final is left out because it doesn't count for fantasy."]]},
   {v:"2.95",date:"2026-11-23",title:"Future matchups play your best lineup",notes:[
