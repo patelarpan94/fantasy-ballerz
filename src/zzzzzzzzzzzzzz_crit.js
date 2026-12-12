@@ -29,6 +29,10 @@ NEP_DEF.splice(0,NEP_DEF.length,
   OH("sn","The season","Track the playoff race"),["px","f"],["ps","f"],["ls","f"]);
 NEP_VER=11;
 ORG_PAIRS.splice(0,ORG_PAIRS.length,["pa","pi"]);
+// IR stash tucks under Pickup impact in the right column on computers (masonry keeps the order)
+{const _np=nepPack;nepPack=function(){const r=_np.apply(this,arguments);const g=$("#dgrid");if(!g||!g.classList.contains("npack")||g.classList.contains("dduo"))return r;
+  const nc=+g.style.getPropertyValue("--nc")||0,is=g.querySelector(":scope>.dtile.dk-is"),pi=g.querySelector(":scope>.dtile.dk-pi.ogh");if(!is)return r;
+  if(nc>=4&&pi&&!is.classList.contains("dfolded")){is.classList.add("ogh");is.style.gridColumn=`span ${nc/2}`;}return r;};}
 
 // ---- Next move: the planner's first move right under the score card ----
 function critNext(T){if(typeof DPL==="undefined"||!DPL||DPL.done||!Array.isArray(DPL.moves)||!DPL.moves.length)return "";
@@ -54,17 +58,18 @@ function critText(){const g=document.getElementById("dgrid");if(!g||!PHONE()||!d
 const CRIT_MORE_ICON=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>`;
 function critTabs(){const nv=document.getElementById("mainnav");if(!nv)return;let mb=nv.querySelector(".crit-more");
   const phone=matchMedia("(max-width:640px)").matches&&!document.body.classList.contains("duow");
-  const vis=[...nv.querySelectorAll("[data-nav]")].filter(b=>!b.classList.contains("uihide")&&getComputedStyle(b).display!=="none"||b.classList.contains("crit-ov"));
   nv.querySelectorAll(".crit-ov").forEach(b=>b.classList.remove("crit-ov"));
+  const vis=[...nv.querySelectorAll("[data-nav]")].filter(b=>!b.hidden&&!b.classList.contains("uihide")&&getComputedStyle(b).display!=="none");
   if(!phone||vis.length<=5){if(mb)mb.hidden=true;return;}
   const over=vis.slice(4);over.forEach(b=>b.classList.add("crit-ov"));
   if(!mb){mb=document.createElement("button");mb.type="button";mb.className="crit-more";mb.setAttribute("aria-haspopup","true");nv.appendChild(mb);}
   mb.hidden=false;nv.appendChild(mb);const act=over.find(b=>b.dataset.nav===nav);
-  mb.setAttribute("aria-selected",act?"true":"false");mb.innerHTML=`${CRIT_MORE_ICON}<span>${act?esc(act.textContent.trim()):"More"}</span>`;mb.setAttribute("aria-label",`More sections${act?", now on "+act.textContent.trim():""}`);}
+  mb.setAttribute("aria-selected",act?"true":"false");mb.innerHTML=`${CRIT_MORE_ICON}<span>${act?esc(critLab(act)):"More"}</span>`;mb.setAttribute("aria-label",`More sections${act?", now on "+critLab(act):""}`);}
+const critLab=b=>{const c=b.cloneNode(true);c.querySelectorAll(".dot,.dnb,svg,[aria-hidden]").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ").trim();};
 function critMoreSheet(){const nv=document.getElementById("mainnav");let pop=document.getElementById("critMorePop");
   if(pop){pop.remove();return;}const over=[...nv.querySelectorAll(".crit-ov")];if(!over.length)return;
   pop=document.createElement("div");pop.id="critMorePop";pop.setAttribute("role","menu");
-  pop.innerHTML=over.map(b=>`<button role="menuitem" data-critgo="${esc(b.dataset.nav)}" class="${b.dataset.nav===nav?"on":""}">${b.querySelector("svg")?b.querySelector("svg").outerHTML:""}<span>${esc(b.textContent.trim())}</span></button>`).join("");
+  pop.innerHTML=over.map(b=>`<button role="menuitem" data-critgo="${esc(b.dataset.nav)}" class="${b.dataset.nav===nav?"on":""}">${b.querySelector("svg")?b.querySelector("svg").outerHTML:""}<span>${esc(critLab(b))}</span></button>`).join("");
   document.body.appendChild(pop);setTimeout(()=>{const f=pop.querySelector("button");if(f)f.focus();},0);}
 document.addEventListener("click",e=>{const m=e.target.closest(".crit-more");if(m){e.preventDefault();e.stopPropagation();critMoreSheet();return;}
   const g=e.target.closest("[data-critgo]");const pop=document.getElementById("critMorePop");
@@ -78,6 +83,9 @@ addEventListener("resize",()=>{try{critTabs();critHp();}catch(e){}});
 {const _dp=dashPaint;dashPaint=function(){const r=_dp.apply(this,arguments);try{critHp();critText();}catch(e){}return r;};}
 
 {const s=document.createElement("style");s.textContent=`
+/* Pulse has three cards now: no hole on either screen */
+.kp{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.kp{grid-template-columns:1fr 1fr}.kp>.kp-c:last-child:nth-child(odd){grid-column:1/-1}}
 /* record on one line (D4) */
 .xa-score b.num{white-space:nowrap}
 @media (max-width:640px){.xa-score b.num{font-size:clamp(1.3rem,7vw,1.9rem)}.xa-score{flex-wrap:wrap}}
