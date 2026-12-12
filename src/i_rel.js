@@ -4,6 +4,15 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"2.98",date:"2026-12-12",title:"Dashboard cleanup from the design review",notes:[
+    ["397","Fix","The Season win plan's row for this week now shows the same win chance as the matchup card (it showed 81% while the card said 88%)."],
+    ["398","Fix","Category labels match everywhere: the matchup card, Protect your ratios and the close count all use Safe, Leaning yours, Toss-up, Leaning theirs and Gone from the same chances. \"N close\" counts the toss-ups (40–60%)."],
+    ["399","Change","The Win-the-week planner opens as a summary: before and after, the categories that move, and your first two moves. The rest of the moves, the plan settings, who plays when and the how-it-works notes are under Full plan. Notes on Pickup alerts fold under ⓘ."],
+    ["400","Change","New Era + repeats less: Season win plan and Playoff chances are one Playoff race tile with tabs, Pulse no longer repeats the playoff chances, and the countdown line no longer repeats how many starters play. On computers Pickup alerts and Pickup impact sit side by side and the Trades tiles use the full width, so there are no big empty gaps."],
+    ["401","New","Next move: the planner's first move shows right under the score card, with when to make it and a button to the full plan."],
+    ["402","Change","One matchup picker: the dashboard's own ‹ Matchup › strip is gone while the picker at the top of the app is on screen. The League scoreboard puts your matchup first, you on the left, with the score from your side and full team names."],
+    ["403","Fix","Phones: the projected record no longer breaks onto two lines, Protect your ratios shows each label under its category instead of cutting it off, the jump chips fade at the edge to show they scroll, buttons on the dashboard are at least 44px tall, small text is at least 12px and secondary text is lighter on the dark stage."],
+    ["404","Change","Phones: when more than five tabs are showing, the bottom bar shows four tabs and More, which lists the rest. The More button shows the tab you're on when it's one of those."]]},
   {v:"2.97",date:"2026-12-07",title:"Season shooting totals",notes:[
     ["396","New","Players has a new Categories | Shooting | All stats switch. Shooting shows every player's makes and attempts for the season (FGM, FGA, 3PM, 3PA, FTM, FTA), FG%, 3P%, FT% and true shooting %, plus offensive and defensive rebounds, turnovers, fouls and double-doubles. It works with Per game and Totals, every column sorts, and the ⚙ gear can hide or move them. Player cards get a Season shooting table with per game and season totals."]]},
   {v:"2.96",date:"2026-12-04",title:"NBA Cup week games are back",notes:[

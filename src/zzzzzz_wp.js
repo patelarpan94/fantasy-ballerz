@@ -28,5 +28,11 @@ winProb=function(a,b){
   const ps=CATS.map(c=>wpCat(a,b,c));
   let d={0:1};ps.forEach(p=>{const n={};for(const k in d){n[+k+1]=(n[+k+1]||0)+d[k]*p;n[+k-1]=(n[+k-1]||0)+d[k]*(1-p);}d=n;});
   let w=0;for(const k in d)w+=+k>0?d[k]:+k===0?d[k]/2:0;return w;};
-// projected categories that are close: the projected leader wins it less than 65% of the time
-const wpClose=(a,b)=>{try{if(!a.now||!b.now||(a.done&&b.done))return 0;return CATS.filter(c=>{const p=wpCat(a,b,c);return p>.35&&p<.65;}).length;}catch(e){return 0;}};
+// 2.98 (BUG-398, design critique D2): one chance per category and one set of words everywhere. catP is the
+// chance the win % is built from (live model during a matchup, the old curve otherwise); catLbl turns it into
+// the same label on the card, Protect your ratios and the close count.
+const catP=(a,b,c)=>{try{if(a&&b&&a.now&&b.now&&!(a.done&&b.done))return wpCat(a,b,c);}catch(e){}return dLogit(val(a.fin,c),val(b.fin,c),c);};
+const CAT_LBL=[[.9,"safe","Safe"],[.6,"lean","Leaning yours"],[.4,"toss","Toss-up"],[.1,"lean2","Leaning theirs"],[-1,"gone","Gone"]];
+const catLbl=p=>{const x=CAT_LBL.find(r=>p>=r[0])||CAT_LBL[4];return [x[1],x[2]];};
+// projected categories that are close = the toss-ups (40-60%)
+const wpClose=(a,b)=>{try{if(!a.now||!b.now||(a.done&&b.done))return 0;return CATS.filter(c=>catLbl(catP(a,b,c))[0]==="toss").length;}catch(e){return 0;}};

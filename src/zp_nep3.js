@@ -74,15 +74,14 @@ DW.gp={name:"Game plan",desc:"Your to-do list for this matchup, most important f
       <ol class="gp-l">${xs.map((x,i)=>`<li class="lv${x.lv}" style="--d:${i*70}ms"><span class="gp-ic" aria-hidden="true">${x.ic}</span><span class="gp-t">${esc(x.t)}</span>${x.imp?`<b class="gp-imp num">${esc(x.imp)}</b>`:""}${x.act||""}</li>`).join("")}</ol>`;}};
 
 /* ---- pulse: the four numbers that matter, with direction and trend ---- */
-DW.kp={name:"Pulse",desc:"Four numbers the matchup hero doesn't show, each with direction and trend: playoff chances, your standing, the games-left edge and pickups left.",s:"f",
+DW.kp={name:"Pulse",desc:"Numbers the matchup hero doesn't show, each with direction and trend: your standing, the games-left edge and pickups left. Playoff chances are in the Playoff race tile.",s:"f",
   view(w,T){const opp=dOpp(T);let po=null;try{po=dPlayoffOdds();}catch(e){}const mr=po&&po.rows.find(r=>r.id===T);
     const card=(cls,lab,big,sub,extra)=>`<div class="kp-c ${cls}"><span class="kp-l">${lab}</span><b class="kp-v num">${big}</b><span class="kp-s">${sub}</span>${extra||""}</div>`;
     const order=standOrder(),rk=order.indexOf(T)+1,r=STAND[T]?.rec||[0,0,0],stk=typeof streakOf==="function"?streakOf(T):"",n=order.length;
     const wr=[];for(let k=1;k<=regWeeks();k++){if(!weekDone(k))break;const pr=(W[k]||[]).find(([a,b])=>a===T||b===T);if(!pr)continue;const o=pr[0]===T?pr[1]:pr[0];const x=h2h(wt(T,k),wt(o,k));wr.push(x[0]-x[1]);}
     const days=DAYS.filter(sp=>sp>=TODAY),gm=opp?dLeft(T,days):0,go=opp?dLeft(opp,days):0,gs=days.map((sp,i)=>dLeft(T,days.slice(i))-(opp?dLeft(opp,days.slice(i)):0)).reverse();
     const lim=+L.addLimit||0,pl=lim?pickupsLeft(T):null,open=Math.max(0,ROSTER_MAX-dNowP(T).length);
-    return `<div class="kp">${card(mr?(mr.p>=.5?"good":"bad"):"","Playoff chances",mr?`${dPct(mr.p)}<small>%</small>`:"–",mr?`<small class="muted">likely ${ord(Math.max(1,Math.round(mr.avg)))} of ${po.rows.length} · top ${po.P} get in</small>`:`<small class="muted">no schedule yet</small>`,mr?`<div class="kp-mini">${mr.seed.map((v,i)=>`<i class="${i<po.P?"in":""}" style="--h:${Math.max(6,v/Math.max(...mr.seed)*100).toFixed(0)}%"></i>`).join("")}</div>`:"")}
-      ${card(rk&&rk<=(po?po.P:4)?"good":"bad","Standing",rk?`${ord(rk)}<small> of ${n}</small>`:"–",`<small class="muted">${r.join("-")}${stk?` · ${esc(stk)}`:""}</small>`,dSpk(wr.length>1?wr:null,"acc"))}
+    return `<div class="kp">${card(rk&&rk<=(po?po.P:4)?"good":"bad","Standing",rk?`${ord(rk)}<small> of ${n}</small>`:"–",`<small class="muted">${r.join("-")}${stk?` · ${esc(stk)}`:""}</small>`,dSpk(wr.length>1?wr:null,"acc"))}
       ${opp?card(gm>=go?"good":"bad","Games left",`${gm}<small> vs ${go}</small>`,gm===go?`<span class="kp-d flat">even</span>`:`<span class="kp-d ${gm>go?"up":"down"}">${gm>go?"▲ +":"▼ −"}${Math.abs(gm-go)}</span><small class="muted"> starter games</small>`,dSpk(gs.length>1?gs:null,gm>=go?"good":"bad")):card("","Games left","–",`<small class="muted">no matchup</small>`)}
       ${lim?card(pl>0?"good":"bad","Pickups left",`${pl}<small> of ${lim}</small>`,`<small class="muted">${esc(addWhen())}</small>`,`<div class="kp-pips">${Array.from({length:lim},(_,i)=>`<i class="${i<lim-pl?"used":""}"></i>`).join("")}</div>`)
         :card(open?"good":"","Open roster spots",`${open}<small> of ${ROSTER_MAX}</small>`,`<small class="muted">${dNowP(T).length} players on the roster</small>`)}</div>`;}};

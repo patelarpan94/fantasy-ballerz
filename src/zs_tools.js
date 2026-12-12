@@ -62,7 +62,7 @@ DW.or={name:"Opportunity radar",desc:"When a starter is ruled OUT, the teammates
         const bm=dStatBumps(b.base,b.line);
         return `<li>${dFace(b.n,b.t,"sm")}<span class="or-who"><b>${dashNm(b.n)}</b>${tag}<small class="muted">${Math.round(dMinOf(b.base))}→${Math.round(dMinOf(b.line))} min${bm.map(x=>` · ${x.l} +${x.d.toFixed(1)}`).join("")}</small><small class="or-src">${b.nWo?`${b.nWo} game${b.nWo>1?"s":""} without him${b.nWo===1?" + estimate":""}`:"estimate: he hasn't missed a game yet"}</small></span>
           <b class="or-dz num">+${b.dz.toFixed(1)}</b>${!b.own&&ed?`<button class="btn sm" data-add="${esc(b.n)}">${b.w?"Claim":"Add"}</button>`:""}</li>`;}).join("")}</ul></li>`).join("")}</ol>${xs.length>lim?`<p class="dsm muted">${xs.length-lim} more starter${xs.length-lim>1?"s":""} out. Make this widget full width (Edit) to see them all.</p>`:""}
-    <p class="dsm muted">+ is the change in value per game (z-score across your categories). Free agents here also count in the Win-the-week planner while the starter is out.</p>`;}};
+    <details class="dhow"><summary>ⓘ What the numbers mean</summary><p class="dsm muted">+ is the change in value per game (z-score across your categories). Free agents here also count in the Win-the-week planner while the starter is out.</p></details>`;}};
 
 // planner: free agents use their "starter out" line, and the move says why
 if(typeof dPlanBuild2==="function"){const _b=dPlanBuild2;dPlanBuild2=function(T,o){const sv={};
@@ -78,7 +78,7 @@ function dCloser(T){const opp=dOpp(T);if(!opp)return null;const days=DAYS.filter
   const me=fcProj(T),op=fcProj(opp),B=op.fin;
   const cands=[];dNowP(T).filter(healthy).forEach(p=>{const pg=pgLine(p.pj)||(recentPG(p.n,14)||{}).pg;if(!pg)return;
     days.forEach(sp=>{if(gameOn(p.t,sp)&&upcoming(p.t,sp)&&startedOn(p,sp)&&!(sp===TODAY&&locked({t:p.t},sp)))cands.push({n:p.n,t:p.t,sp,pg});});});
-  const exp=tot=>dExpCats(tot,B),probs=tot=>CATS.map(c=>dLogit(val(tot,c),val(B,c),c));
+  const exp=tot=>dExpCats(tot,B),probs=tot=>CATS.map(c=>catP({now:me.now,fin:tot,done:me.done},op,c));
   let tot=me.fin.slice(),cur=exp(tot);const bench=[],used=new Set();
   for(let k=0;k<8;k++){let best=null;cands.forEach((c,i)=>{if(used.has(i))return;const t2=tot.map((v,j)=>v-(+c.pg[j]||0)),e=exp(t2);if(e-cur>.03&&(!best||e>best.e))best={i,e,t2};});
     if(!best)break;used.add(best.i);bench.push(cands[best.i]);tot=best.t2;cur=best.e;}
@@ -87,10 +87,10 @@ function dCloser(T){const opp=dOpp(T);if(!opp)return null;const days=DAYS.filter
   return {opp,days,me,op,p0,p1,tot,e0:exp(me.fin),e1:cur,bench:Object.values(by),wp0:winProb({fin:me.fin},{fin:B}),wp1:winProb({fin:tot},{fin:B})};}
 DW.cl={name:"Sunday closer",desc:"Late in the week: which categories are safe, gone or still open, and who to bench on which day to protect a close FG% or FT% lead.",s:"w",
   view(w,T){const r=dCloser(T);if(!r)return dashEmpty("No matchup this week.");if(r.done)return dashEmpty("This matchup is over.");
-    const on=dShort(r.opp),late=r.days.length<=3,st=p=>p>=.9?["safe","Safe"]:p<=.1?["gone","Gone"]:p>=.6?["lean","Leaning yours"]:p<=.4?["lean2","Leaning theirs"]:["toss","Toss-up"];
+    const on=dShort(r.opp),late=r.days.length<=3,st=catLbl;
     const rows=CATS.map((c,i)=>{const s=st(r.p1[i]),mv=Math.abs(r.p1[i]-r.p0[i])>=.04;
-      return `<tr class="${s[0]}"><th>${esc(c[0])}</th><td class="num">${esc(fmtStat(val(r.me.now,c),c,true))}<small> – ${esc(fmtStat(val(r.op.now,c),c,true))}</small></td><td class="num">${esc(fmtStat(val(r.tot,c),c,true))}<small> – ${esc(fmtStat(val(r.op.fin,c),c,true))}</small></td><td class="num"><b>${dPct(r.p1[i])}%</b>${mv?`<small class="${r.p1[i]>r.p0[i]?"up":"dn"}"> ${r.p1[i]>r.p0[i]?"▲":"▼"}${Math.abs(dPct(r.p1[i])-dPct(r.p0[i]))}</small>`:""}</td><td><span class="cl-chip ${s[0]}">${s[1]}</span></td></tr>`;}).join("");
-    const cnt=k=>r.p1.filter(p=>k==="safe"?p>=.9:k==="gone"?p<=.1:p>.1&&p<.9).length;
+      return `<tr class="${s[0]}"><th>${esc(c[0])}<span class="cl-chip cl-m ${s[0]}">${s[1]}</span></th><td class="num">${esc(fmtStat(val(r.me.now,c),c,true))}<small> – ${esc(fmtStat(val(r.op.now,c),c,true))}</small></td><td class="num">${esc(fmtStat(val(r.tot,c),c,true))}<small> – ${esc(fmtStat(val(r.op.fin,c),c,true))}</small></td><td class="num"><b>${dPct(r.p1[i])}%</b>${mv?`<small class="${r.p1[i]>r.p0[i]?"up":"dn"}"> ${r.p1[i]>r.p0[i]?"▲":"▼"}${Math.abs(dPct(r.p1[i])-dPct(r.p0[i]))}</small>`:""}</td><td><span class="cl-chip ${s[0]}">${s[1]}</span></td></tr>`;}).join("");
+    const cnt=k=>r.p1.filter(p=>{const x=catLbl(p)[0];return k==="safe"?x==="safe":k==="gone"?x==="gone":x!=="safe"&&x!=="gone";}).length;
     const adv=r.bench.length?`<div class="cl-adv${late?"":" early"}"><p><b>${late?"Bench to protect your lead":"Early read: bench to protect"}</b> · expected categories ${dRound(r.e0).toFixed(1)} → <b>${dRound(r.e1).toFixed(1)}</b>${r.wp0!=null?` · win ${dPct(r.wp0)}% → ${dPct(r.wp1)}%`:""}</p>
       <ul>${r.bench.map(b=>`<li>${dFace(b.n,b.t,"sm")}<span><b>Sit ${dashNm(b.n)}</b><small class="muted"> ${b.days.sort((a,c)=>a-c).map(sp=>sp===TODAY?"today":dow(sp)).join(", ")}</small></span></li>`).join("")}</ul>
       ${late?"":`<small class="muted">${r.days.length} days left, so projections can still swing. Check again on the last two days.</small>`}<button class="btn sm" data-nav="team">Set lineup</button></div>`

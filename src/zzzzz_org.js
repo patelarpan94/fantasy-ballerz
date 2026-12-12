@@ -43,7 +43,7 @@ DW.pr={name:"Protect your ratios",desc:"Who to sit tonight to protect FG% or FT%
 function orgCd(T){const now=Date.now();let next=null;
   for(const sp of [TODAY,TODAY+1,TODAY+2]){TEAMS[T].P.filter(p=>startedOn(p,sp)||sp>TODAY).forEach(p=>{const tip=dTip(sp,p.t);if(tip&&tip>now&&(!next||tip<next.tip))next={tip,p,sp};});if(next)break;}
   const mine=TEAMS[T].P.filter(p=>gameOn(p.t,TODAY)&&startedOn(p,TODAY)).length;
-  return `<p class="og-cd"><span aria-hidden="true">⏱</span>${next?`<span>${esc(dashLast(next.p.n))} tips off ${next.sp===TODAY?"today":esc(dow(next.sp))} in <b class="num" data-dtick="${next.tip}">--:--:--</b></span>`:`<span>No more tip-offs for your players in the next 2 days</span>`}<small class="muted">${mine} of your starters play today</small></p>`;}
+  return `<p class="og-cd"><span aria-hidden="true">⏱</span>${next?`<span>${esc(dashLast(next.p.n))} tips off ${next.sp===TODAY?"today":esc(dow(next.sp))} in <b class="num" data-dtick="${next.tip}">--:--:--</b></span>`:`<span>No more tip-offs for your players in the next 2 days</span>`}</p>`;}
 {const _v=DW.xa.view;DW.xa.view=function(w,T){const h=_v.apply(this,arguments);if(!nepOn()||!orgNow()||!dOpp(T)||dashW().some(x=>x.k==="cd"))return h;return h+orgSafe(()=>orgCd(T),"");};}
 
 // ---- Jump chips ----
