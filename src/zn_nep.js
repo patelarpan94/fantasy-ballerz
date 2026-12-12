@@ -24,10 +24,10 @@ DW.xa={name:"Matchup arena",desc:"Your matchup as a big live scoreboard: win cha
     const live=dLiveOn(),ga=gamesLeft(T),gb=gamesLeft(opp),gt=Math.max(1,ga+gb);
     const side=(id,cls)=>{const r=STAND[id]&&STAND[id].rec||[0,0,0];let sk="";try{sk=streakOf(id)||"";}catch(e){}
       return `<div class="xa-team ${cls}"><span class="xa-crest ${cls}">${esc(tmInit(id))}</span><b>${esc(PHONE()?dShort(id):TEAMS[id].name)}</b><small>${r.join("-")}${sk?` · ${esc(sk)}`:""}</small></div>`;};
-    const chip=(c,i)=>{const x=val(a.now,c),y=val(b.now,c),fx=val(a.fin,c),fy=val(b.fin,c),pp=dLogit(fx,fy,c),s=x+y>0?x/(x+y):.5,st=pp>=.7?"safe":pp<=.3?"lost":"swing";
+    const chip=(c,i)=>{const x=val(a.now,c),y=val(b.now,c),fx=val(a.fin,c),fy=val(b.fin,c),pp=catP(a,b,c),lb=catLbl(pp),s=x+y>0?x/(x+y):.5,st=pp>=.6?"safe":pp<.4?"lost":"swing";
       return `<div class="xa-cat ${st}" style="--d:${i*60}ms" title="${esc(c[0])}: ${dCatV(c,x)} vs ${dCatV(c,y)} now, projected ${dCatV(c,fx)} vs ${dCatV(c,fy)}"><span class="xa-cn">${esc(c[0])}</span>
         <span class="xa-cv"><b class="${x>y?"lead":""}">${dCatV(c,x)}</b><i class="xa-cb"><i style="--w:${(s*100).toFixed(1)}%"></i></i><b class="${y>x?"lead":""}">${dCatV(c,y)}</b></span>
-        <span class="xa-cp">${st==="safe"?"likely yours":st==="lost"?"likely theirs":"toss-up"} · ${dPct(pp)}%</span></div>`;};
+        <span class="xa-cp">${lb[1]} · ${dPct(pp)}%</span></div>`;};
     return `<div class="xa${live?" live":""}"><div class="xa-bg" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="xa-top"><span>${esc(weekName(wk[0]))}</span>${live?'<span class="xa-live"><i class="dlive"></i>LIVE</span>':""}${mom!=null&&mom!==0?`<span class="xa-mom ${mom>0?"up":"down"}">${mom>0?"▲":"▼"} win chance ${mom>0?"up":"down"} ${Math.abs(mom)} since yesterday</span>`:""}</div>
       <div class="xa-main">${side(T,"me")}
@@ -35,7 +35,7 @@ DW.xa={name:"Matchup arena",desc:"Your matchup as a big live scoreboard: win cha
           <circle class="xa-rt" cx="60" cy="60" r="52"/><circle class="xa-rv" stroke="url(#xag${u})" cx="60" cy="60" r="52" pathLength="100" style="--p:${pc}" transform="rotate(-90 60 60)"/></svg>
           <div class="xa-num"><b>${dCount(pc,0,"xa"+T)}<small>%</small></b><span>to win</span></div></div>
         ${side(opp,"op")}</div>
-      <div class="xa-score"><b class="num">${now.join("-")}</b><span>now</span><i></i><b class="num">${pr.join("-")}</b><span title="Projected = who's ahead in each category if every player hits his projection. Players run hot and cold over a week, so a close category can still flip: the win % counts each category by the chance of holding it.">projected${b.ofc?" · with their likely moves":""}${(()=>{const k=typeof wpClose==="function"?wpClose(a,b):0;if(!k)return "";const cl=CATS.filter(c=>{const p=wpCat(a,b,c);return p>.35&&p<.65;}).map(c=>c[0]).join(", ");return ` · <em title="${esc(cl)}: the leader holds these less than 65% of the time, so they can still flip">${k} close ⓘ</em>`;})()}</span></div>
+      <div class="xa-score"><b class="num">${now.join("-")}</b><span>now</span><i></i><b class="num">${pr.join("-")}</b><span title="Projected = who's ahead in each category if every player hits his projection. Players run hot and cold over a week, so a close category can still flip: the win % counts each category by the chance of holding it.">projected${b.ofc?" · with their likely moves":""}${(()=>{const k=typeof wpClose==="function"?wpClose(a,b):0;if(!k)return "";const cl=CATS.filter(c=>catLbl(catP(a,b,c))[0]==="toss").map(c=>c[0]).join(", ");return ` · <em title="${esc(cl)}: toss-ups (40–60%), so they can still flip">${k} close ⓘ</em>`;})()}</span></div>
       <div class="xa-cats">${CATS.map(chip).join("")}</div>
       <div class="xa-gl"><span><b class="num">${ga}</b> games left</span><i class="xa-glb"><i style="--w:${(ga/gt*100).toFixed(1)}%"></i></i><span><b class="num">${gb}</b> games left</span></div></div>`;}};
 
@@ -87,10 +87,12 @@ DW.ct={name:"Category targets",desc:"What it takes to win each category by the e
 /* ---- 5. league scoreboard ---- */
 DW.ls={name:"League scoreboard",desc:"Every matchup this week: category score now and each team's chance to win.",s:"w",
   view(w,T){const ms=(W[wk[0]]||[]).filter(([x,y])=>TEAMS[x]&&TEAMS[y]);if(!ms.length)return dashEmpty("No matchups this week.");
-    const rows=ms.map(([x,y])=>{const a=fcProj(x),b=fcProj(y),p=winProb(a,b),s=h2h(a.now,b.now);return {x,y,p,s,me:x===T||y===T};}).sort((u,v)=>v.me-u.me);
-    return `<ol class="ls-l">${rows.map((r,i)=>`<li class="${r.me?"me":""}" style="--d:${i*60}ms"><span class="ls-t${r.p>=.5?" fav":""}"><span class="hav xs ${r.x===T?"me":"nt"}">${esc(tmInit(r.x))}</span>${esc(dShort(r.x))}</span>
+    // your matchup first, you on the left, score from your side; full names, cut with … when long (BUG-397)
+    const rows=ms.map(([x,y])=>{if(y===T)[x,y]=[y,x];const a=fcProj(x),b=fcProj(y),p=winProb(a,b),s=h2h(a.now,b.now);return {x,y,p,s,me:x===T};}).sort((u,v)=>v.me-u.me);
+    const nm=id=>`<span class="ls-n">${esc(TEAMS[id].name)}</span>`;
+    return `<ol class="ls-l">${rows.map((r,i)=>`<li class="${r.me?"me":""}" style="--d:${i*60}ms"><span class="ls-t${r.p>=.5?" fav":""}"><span class="hav xs ${r.x===T?"me":"nt"}">${esc(tmInit(r.x))}</span>${nm(r.x)}</span>
       <span class="ls-c"><b class="num">${r.s.join("-")}</b><i class="ls-bar"><i class="dg2" style="--w:${dPct(r.p)}%"></i></i><small class="muted num">${dPct(r.p)}% · ${100-dPct(r.p)}%</small></span>
-      <span class="ls-t r${r.p<.5?" fav":""}">${esc(dShort(r.y))}<span class="hav xs ${r.y===T?"me":"nt"}">${esc(tmInit(r.y))}</span></span></li>`).join("")}</ol>`;}};
+      <span class="ls-t r${r.p<.5?" fav":""}">${nm(r.y)}<span class="hav xs ${r.y===T?"me":"nt"}">${esc(tmInit(r.y))}</span></span></li>`).join("")}</ol>`;}};
 
 /* ---- 6. lineup efficiency ---- */
 function dEff(id){let used=0,poss=0;DAYS.filter(sp=>sp<TODAY).forEach(sp=>{const pl=TEAMS[id].P.filter(p=>p.d&&p.d[sp]);used+=pl.filter(p=>startedOn(p,sp)).length;poss+=Math.min(LINEUP.length,pl.length);});return poss?used/poss:null;}

@@ -35,7 +35,7 @@ DW.fw={name:"First to the wire",desc:"New multi-game absences within minutes of 
           :`<p class="dsm muted">No free agent gains enough from this one.</p>`}
         ${tk.length?`<p class="dsm muted fw-tk">${tk.map(b=>`${esc(dashLast(b.n))} (+${b.dz.toFixed(1)}) ${b.own.id===T?"is yours":`went to ${esc(b.own.nm)}`}`).join(" · ")}</p>`:""}</li>`;}).join("")}</ol>
       ${fresh.length?`<button class="btn sm ghost fw-ok" data-fwseen="1">Got it</button>`:""}
-      <p class="dsm muted">+ is the change in value per game (z-score across your categories), from this season's games without him. Waiver players go to the best claim, so put yours in early.</p>`;}};
+      <details class="dhow"><summary>ⓘ What the numbers mean</summary><p class="dsm muted">+ is the change in value per game (z-score across your categories), from this season's games without him. Waiver players go to the best claim, so put yours in early.</p></details>`;}};
 
 // alert on the dashboard + a toast anywhere in the app the first time a new one shows up
 {const _a=dashAlerts;dashAlerts=function(T){const out=_a.apply(this,arguments);try{if(T&&T===myTeamNum()){const seen=new Set(wireSeen()),f=dWire().filter(s=>!seen.has(wireKey(s))&&s.bens.some(b=>!b.own));
@@ -64,10 +64,11 @@ function dSeasonPlan(T){const k=T+":"+TODAY+":"+TXLOG.length+":"+Object.keys(STA
   const games=[],mine=[];
   for(let n=1;n<=reg;n++){if(weekDone(n)||!CAL[n-1])continue;const WT={};const wt=X=>WT[X]||(WT[X]=dWeekTot(X,n,NS));
     (W[n]||[]).forEach(([a,b])=>{if(!TEAMS[a]||!TEAMS[b])return;let ps=null;
-      if(n===cw){try{const A=fcProj(a),B=fcProj(b);ps=CATS.map(c=>dLogit(val(A.fin,c),val(B.fin,c),c));}catch(e){ps=null;}}
+      // this week: the same chances and win % as the matchup card (BUG-397)
+      let wpA=null;if(n===cw){try{const A=fcProj(a),B=fcProj(b);ps=CATS.map(c=>catP(A,B,c));wpA=winProb(A,B);}catch(e){ps=null;}}
       if(!ps){const A=wt(a).tot,B=wt(b).tot;ps=CATS.map(c=>dLogit(val(A,c),val(B,c),c));}
       const gi=games.length;games.push([a,b,ps]);
-      if(a===T||b===T){const me=a===T,o=me?b:a,pm=me?ps:ps.map(x=>1-x);mine.push({n,o,gi,me,pm,exp:pm.reduce((s,x)=>s+x,0),gm:n===cw?null:wt(T).g,go:n===cw?null:wt(o).g});}});}
+      if(a===T||b===T){const me=a===T,o=me?b:a,pm=me?ps:ps.map(x=>1-x);mine.push({n,o,gi,me,pm,wc:wpA==null?null:me?wpA:1-wpA,exp:pm.reduce((s,x)=>s+x,0),gm:n===cw?null:wt(T).g,go:n===cw?null:wt(o).g});}});}
   if(!mine.length){SVP={mine:[],P,odds:null,reg};SVP_K=k;return SVP;}
   const res={};mine.forEach(m=>res[m.gi]={win:0,mw:0,ml:0});let made=0;const seed=new Array(ids.length).fill(0);
   for(let s=0;s<N;s++){const rec={};ids.forEach(x=>{const r=STAND[x]?.rec||[0,0,0];rec[x]=[r[0],r[1],r[2]];});const wonG={};
@@ -77,7 +78,7 @@ function dSeasonPlan(T){const k=T+":"+TODAY+":"+TXLOG.length+":"+Object.keys(STA
     const tb=Object.fromEntries(ids.map(x=>[x,rnd()]));const o=ids.slice().sort((x,y)=>pctW(rec[y])-pctW(rec[x])||rec[y][0]-rec[x][0]||tb[y]-tb[x]);
     const pos=o.indexOf(T),inn=pos<P;seed[pos]++;if(inn)made++;
     mine.forEach(m=>{const R=res[m.gi];if(wonG[m.gi]){R.win++;if(inn)R.mw++;}else if(inn)R.ml++;});}
-  mine.forEach(m=>{const R=res[m.gi],nw=R.win,nl=N-R.win;m.p=nw/N;m.ifW=nw>=60?R.mw/nw:null;m.ifL=nl>=60?R.ml/nl:null;m.lev=m.ifW!=null&&m.ifL!=null?Math.max(0,m.ifW-m.ifL):0;
+  mine.forEach(m=>{const R=res[m.gi],nw=R.win,nl=N-R.win;m.p=m.wc!=null?m.wc:nw/N;m.ifW=nw>=60?R.mw/nw:null;m.ifL=nl>=60?R.ml/nl:null;m.lev=m.ifW!=null&&m.ifL!=null?Math.max(0,m.ifW-m.ifL):0;
     m.tag=m.p>=.75?"safe":m.p<=.25?"long":"swing";});
   // the three weeks that move your chances most (and are winnable) are the must-wins
   mine.filter(m=>m.tag==="swing"&&m.lev>=.08).sort((a,b)=>b.lev-a.lev).slice(0,3).forEach(m=>m.tag="must");

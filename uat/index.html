@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261207172611", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261212151247", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -4513,6 +4513,15 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"2.98",date:"2026-12-12",title:"Dashboard cleanup from the design review",notes:[
+    ["397","Fix","The Season win plan's row for this week now shows the same win chance as the matchup card (it showed 81% while the card said 88%)."],
+    ["398","Fix","Category labels match everywhere: the matchup card, Protect your ratios and the close count all use Safe, Leaning yours, Toss-up, Leaning theirs and Gone from the same chances. \"N close\" counts the toss-ups (40–60%)."],
+    ["399","Change","The Win-the-week planner opens as a summary: before and after, the categories that move, and your first two moves. The rest of the moves, the plan settings, who plays when and the how-it-works notes are under Full plan. Notes on Pickup alerts fold under ⓘ."],
+    ["400","Change","New Era + repeats less: Season win plan and Playoff chances are one Playoff race tile with tabs, Pulse no longer repeats the playoff chances, and the countdown line no longer repeats how many starters play. On computers Pickup alerts and Pickup impact sit side by side and the Trades tiles use the full width, so there are no big empty gaps."],
+    ["401","New","Next move: the planner's first move shows right under the score card, with when to make it and a button to the full plan."],
+    ["402","Change","One matchup picker: the dashboard's own ‹ Matchup › strip is gone while the picker at the top of the app is on screen. The League scoreboard puts your matchup first, you on the left, with the score from your side and full team names."],
+    ["403","Fix","Phones: the projected record no longer breaks onto two lines, Protect your ratios shows each label under its category instead of cutting it off, the jump chips fade at the edge to show they scroll, buttons on the dashboard are at least 44px tall, small text is at least 12px and secondary text is lighter on the dark stage."],
+    ["404","Change","Phones: when more than five tabs are showing, the bottom bar shows four tabs and More, which lists the rest. The More button shows the tab you're on when it's one of those."]]},
   {v:"2.97",date:"2026-12-07",title:"Season shooting totals",notes:[
     ["396","New","Players has a new Categories | Shooting | All stats switch. Shooting shows every player's makes and attempts for the season (FGM, FGA, 3PM, 3PA, FTM, FTA), FG%, 3P%, FT% and true shooting %, plus offensive and defensive rebounds, turnovers, fouls and double-doubles. It works with Per game and Totals, every column sorts, and the ⚙ gear can hide or move them. Player cards get a Season shooting table with per game and season totals."]]},
   {v:"2.96",date:"2026-12-04",title:"NBA Cup week games are back",notes:[
@@ -9270,10 +9279,10 @@ DW.xa={name:"Matchup arena",desc:"Your matchup as a big live scoreboard: win cha
     const live=dLiveOn(),ga=gamesLeft(T),gb=gamesLeft(opp),gt=Math.max(1,ga+gb);
     const side=(id,cls)=>{const r=STAND[id]&&STAND[id].rec||[0,0,0];let sk="";try{sk=streakOf(id)||"";}catch(e){}
       return `<div class="xa-team ${cls}"><span class="xa-crest ${cls}">${esc(tmInit(id))}</span><b>${esc(PHONE()?dShort(id):TEAMS[id].name)}</b><small>${r.join("-")}${sk?` · ${esc(sk)}`:""}</small></div>`;};
-    const chip=(c,i)=>{const x=val(a.now,c),y=val(b.now,c),fx=val(a.fin,c),fy=val(b.fin,c),pp=dLogit(fx,fy,c),s=x+y>0?x/(x+y):.5,st=pp>=.7?"safe":pp<=.3?"lost":"swing";
+    const chip=(c,i)=>{const x=val(a.now,c),y=val(b.now,c),fx=val(a.fin,c),fy=val(b.fin,c),pp=catP(a,b,c),lb=catLbl(pp),s=x+y>0?x/(x+y):.5,st=pp>=.6?"safe":pp<.4?"lost":"swing";
       return `<div class="xa-cat ${st}" style="--d:${i*60}ms" title="${esc(c[0])}: ${dCatV(c,x)} vs ${dCatV(c,y)} now, projected ${dCatV(c,fx)} vs ${dCatV(c,fy)}"><span class="xa-cn">${esc(c[0])}</span>
         <span class="xa-cv"><b class="${x>y?"lead":""}">${dCatV(c,x)}</b><i class="xa-cb"><i style="--w:${(s*100).toFixed(1)}%"></i></i><b class="${y>x?"lead":""}">${dCatV(c,y)}</b></span>
-        <span class="xa-cp">${st==="safe"?"likely yours":st==="lost"?"likely theirs":"toss-up"} · ${dPct(pp)}%</span></div>`;};
+        <span class="xa-cp">${lb[1]} · ${dPct(pp)}%</span></div>`;};
     return `<div class="xa${live?" live":""}"><div class="xa-bg" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="xa-top"><span>${esc(weekName(wk[0]))}</span>${live?'<span class="xa-live"><i class="dlive"></i>LIVE</span>':""}${mom!=null&&mom!==0?`<span class="xa-mom ${mom>0?"up":"down"}">${mom>0?"▲":"▼"} win chance ${mom>0?"up":"down"} ${Math.abs(mom)} since yesterday</span>`:""}</div>
       <div class="xa-main">${side(T,"me")}
@@ -9281,7 +9290,7 @@ DW.xa={name:"Matchup arena",desc:"Your matchup as a big live scoreboard: win cha
           <circle class="xa-rt" cx="60" cy="60" r="52"/><circle class="xa-rv" stroke="url(#xag${u})" cx="60" cy="60" r="52" pathLength="100" style="--p:${pc}" transform="rotate(-90 60 60)"/></svg>
           <div class="xa-num"><b>${dCount(pc,0,"xa"+T)}<small>%</small></b><span>to win</span></div></div>
         ${side(opp,"op")}</div>
-      <div class="xa-score"><b class="num">${now.join("-")}</b><span>now</span><i></i><b class="num">${pr.join("-")}</b><span title="Projected = who's ahead in each category if every player hits his projection. Players run hot and cold over a week, so a close category can still flip: the win % counts each category by the chance of holding it.">projected${b.ofc?" · with their likely moves":""}${(()=>{const k=typeof wpClose==="function"?wpClose(a,b):0;if(!k)return "";const cl=CATS.filter(c=>{const p=wpCat(a,b,c);return p>.35&&p<.65;}).map(c=>c[0]).join(", ");return ` · <em title="${esc(cl)}: the leader holds these less than 65% of the time, so they can still flip">${k} close ⓘ</em>`;})()}</span></div>
+      <div class="xa-score"><b class="num">${now.join("-")}</b><span>now</span><i></i><b class="num">${pr.join("-")}</b><span title="Projected = who's ahead in each category if every player hits his projection. Players run hot and cold over a week, so a close category can still flip: the win % counts each category by the chance of holding it.">projected${b.ofc?" · with their likely moves":""}${(()=>{const k=typeof wpClose==="function"?wpClose(a,b):0;if(!k)return "";const cl=CATS.filter(c=>catLbl(catP(a,b,c))[0]==="toss").map(c=>c[0]).join(", ");return ` · <em title="${esc(cl)}: toss-ups (40–60%), so they can still flip">${k} close ⓘ</em>`;})()}</span></div>
       <div class="xa-cats">${CATS.map(chip).join("")}</div>
       <div class="xa-gl"><span><b class="num">${ga}</b> games left</span><i class="xa-glb"><i style="--w:${(ga/gt*100).toFixed(1)}%"></i></i><span><b class="num">${gb}</b> games left</span></div></div>`;}};
 
@@ -9333,10 +9342,12 @@ DW.ct={name:"Category targets",desc:"What it takes to win each category by the e
 /* ---- 5. league scoreboard ---- */
 DW.ls={name:"League scoreboard",desc:"Every matchup this week: category score now and each team's chance to win.",s:"w",
   view(w,T){const ms=(W[wk[0]]||[]).filter(([x,y])=>TEAMS[x]&&TEAMS[y]);if(!ms.length)return dashEmpty("No matchups this week.");
-    const rows=ms.map(([x,y])=>{const a=fcProj(x),b=fcProj(y),p=winProb(a,b),s=h2h(a.now,b.now);return {x,y,p,s,me:x===T||y===T};}).sort((u,v)=>v.me-u.me);
-    return `<ol class="ls-l">${rows.map((r,i)=>`<li class="${r.me?"me":""}" style="--d:${i*60}ms"><span class="ls-t${r.p>=.5?" fav":""}"><span class="hav xs ${r.x===T?"me":"nt"}">${esc(tmInit(r.x))}</span>${esc(dShort(r.x))}</span>
+    // your matchup first, you on the left, score from your side; full names, cut with … when long (BUG-397)
+    const rows=ms.map(([x,y])=>{if(y===T)[x,y]=[y,x];const a=fcProj(x),b=fcProj(y),p=winProb(a,b),s=h2h(a.now,b.now);return {x,y,p,s,me:x===T};}).sort((u,v)=>v.me-u.me);
+    const nm=id=>`<span class="ls-n">${esc(TEAMS[id].name)}</span>`;
+    return `<ol class="ls-l">${rows.map((r,i)=>`<li class="${r.me?"me":""}" style="--d:${i*60}ms"><span class="ls-t${r.p>=.5?" fav":""}"><span class="hav xs ${r.x===T?"me":"nt"}">${esc(tmInit(r.x))}</span>${nm(r.x)}</span>
       <span class="ls-c"><b class="num">${r.s.join("-")}</b><i class="ls-bar"><i class="dg2" style="--w:${dPct(r.p)}%"></i></i><small class="muted num">${dPct(r.p)}% · ${100-dPct(r.p)}%</small></span>
-      <span class="ls-t r${r.p<.5?" fav":""}">${esc(dShort(r.y))}<span class="hav xs ${r.y===T?"me":"nt"}">${esc(tmInit(r.y))}</span></span></li>`).join("")}</ol>`;}};
+      <span class="ls-t r${r.p<.5?" fav":""}">${nm(r.y)}<span class="hav xs ${r.y===T?"me":"nt"}">${esc(tmInit(r.y))}</span></span></li>`).join("")}</ol>`;}};
 
 /* ---- 6. lineup efficiency ---- */
 function dEff(id){let used=0,poss=0;DAYS.filter(sp=>sp<TODAY).forEach(sp=>{const pl=TEAMS[id].P.filter(p=>p.d&&p.d[sp]);used+=pl.filter(p=>startedOn(p,sp)).length;poss+=Math.min(LINEUP.length,pl.length);});return poss?used/poss:null;}
@@ -9690,15 +9701,14 @@ DW.gp={name:"Game plan",desc:"Your to-do list for this matchup, most important f
       <ol class="gp-l">${xs.map((x,i)=>`<li class="lv${x.lv}" style="--d:${i*70}ms"><span class="gp-ic" aria-hidden="true">${x.ic}</span><span class="gp-t">${esc(x.t)}</span>${x.imp?`<b class="gp-imp num">${esc(x.imp)}</b>`:""}${x.act||""}</li>`).join("")}</ol>`;}};
 
 /* ---- pulse: the four numbers that matter, with direction and trend ---- */
-DW.kp={name:"Pulse",desc:"Four numbers the matchup hero doesn't show, each with direction and trend: playoff chances, your standing, the games-left edge and pickups left.",s:"f",
+DW.kp={name:"Pulse",desc:"Numbers the matchup hero doesn't show, each with direction and trend: your standing, the games-left edge and pickups left. Playoff chances are in the Playoff race tile.",s:"f",
   view(w,T){const opp=dOpp(T);let po=null;try{po=dPlayoffOdds();}catch(e){}const mr=po&&po.rows.find(r=>r.id===T);
     const card=(cls,lab,big,sub,extra)=>`<div class="kp-c ${cls}"><span class="kp-l">${lab}</span><b class="kp-v num">${big}</b><span class="kp-s">${sub}</span>${extra||""}</div>`;
     const order=standOrder(),rk=order.indexOf(T)+1,r=STAND[T]?.rec||[0,0,0],stk=typeof streakOf==="function"?streakOf(T):"",n=order.length;
     const wr=[];for(let k=1;k<=regWeeks();k++){if(!weekDone(k))break;const pr=(W[k]||[]).find(([a,b])=>a===T||b===T);if(!pr)continue;const o=pr[0]===T?pr[1]:pr[0];const x=h2h(wt(T,k),wt(o,k));wr.push(x[0]-x[1]);}
     const days=DAYS.filter(sp=>sp>=TODAY),gm=opp?dLeft(T,days):0,go=opp?dLeft(opp,days):0,gs=days.map((sp,i)=>dLeft(T,days.slice(i))-(opp?dLeft(opp,days.slice(i)):0)).reverse();
     const lim=+L.addLimit||0,pl=lim?pickupsLeft(T):null,open=Math.max(0,ROSTER_MAX-dNowP(T).length);
-    return `<div class="kp">${card(mr?(mr.p>=.5?"good":"bad"):"","Playoff chances",mr?`${dPct(mr.p)}<small>%</small>`:"–",mr?`<small class="muted">likely ${ord(Math.max(1,Math.round(mr.avg)))} of ${po.rows.length} · top ${po.P} get in</small>`:`<small class="muted">no schedule yet</small>`,mr?`<div class="kp-mini">${mr.seed.map((v,i)=>`<i class="${i<po.P?"in":""}" style="--h:${Math.max(6,v/Math.max(...mr.seed)*100).toFixed(0)}%"></i>`).join("")}</div>`:"")}
-      ${card(rk&&rk<=(po?po.P:4)?"good":"bad","Standing",rk?`${ord(rk)}<small> of ${n}</small>`:"–",`<small class="muted">${r.join("-")}${stk?` · ${esc(stk)}`:""}</small>`,dSpk(wr.length>1?wr:null,"acc"))}
+    return `<div class="kp">${card(rk&&rk<=(po?po.P:4)?"good":"bad","Standing",rk?`${ord(rk)}<small> of ${n}</small>`:"–",`<small class="muted">${r.join("-")}${stk?` · ${esc(stk)}`:""}</small>`,dSpk(wr.length>1?wr:null,"acc"))}
       ${opp?card(gm>=go?"good":"bad","Games left",`${gm}<small> vs ${go}</small>`,gm===go?`<span class="kp-d flat">even</span>`:`<span class="kp-d ${gm>go?"up":"down"}">${gm>go?"▲ +":"▼ −"}${Math.abs(gm-go)}</span><small class="muted"> starter games</small>`,dSpk(gs.length>1?gs:null,gm>=go?"good":"bad")):card("","Games left","–",`<small class="muted">no matchup</small>`)}
       ${lim?card(pl>0?"good":"bad","Pickups left",`${pl}<small> of ${lim}</small>`,`<small class="muted">${esc(addWhen())}</small>`,`<div class="kp-pips">${Array.from({length:lim},(_,i)=>`<i class="${i<lim-pl?"used":""}"></i>`).join("")}</div>`)
         :card(open?"good":"","Open roster spots",`${open}<small> of ${ROSTER_MAX}</small>`,`<small class="muted">${dNowP(T).length} players on the roster</small>`)}</div>`;}};
@@ -10078,14 +10088,17 @@ DW.pl.desc="Plans every pickup for the rest of this matchup inside your pickup l
 // BUG-352 (Arp 2026-11-16: the card said 8-0-0 projected while the planner said 6.1, "explain the luck thing"): keep both numbers,
 // and say why they differ: the record is who's ahead if everyone plays to projection, the planner's number counts each category
 // by the chance of holding it, so close ones count less
-function plWhy(r){try{if(!r.B)return "";const rec=h2h(r.b0.tot,r.B),cl=CATS.map((c,i)=>({c,p:r.pB[i]})).filter(x=>x.p>.35&&x.p<.65);
+function plWhy(r){try{if(!r.B)return "";const rec=h2h(r.b0.tot,r.B),cl=CATS.map((c,i)=>({c,p:r.pB[i]})).filter(x=>catLbl(x.p)[0]==="toss");
   return `<p class="dsm muted pl-why">ⓘ The matchup card's <b>${rec.join("-")} projected</b> counts who's ahead in each category if every player hits his projection. These numbers count each category by your chance of holding it, since players run hot and cold over a week${cl.length?`: ${cl.map(x=>`${esc(x.c[0])} ${dPct(x.p)}%`).join(", ")} ${cl.length>1?"are":"is"} close, so ${cl.length>1?"they count":"it counts"} for about half`:""}. Win % is the same on both.</p>`;}catch(e){return "";}}
 DW.pl.view=function(w,T){const r=dPlan(T);if(r===undefined)return `<div class="pl-wait"><i></i><i></i><i></i><span>Planning your week…</span></div>`;
   if(!r)return dashEmpty("No matchup this week.");if(r.done)return dashEmpty("This matchup is over. The planner wakes up for the next one.");
   const o=r.o,ed=dCanEdit(T),on=dShort(r.opp),phone=PHONE(),dn=sp=>sp===TODAY?"Today":dow(sp),who=prefKey();
   const head=`<div class="pl-h"><div class="pl-ba"><span><small>No moves</small><b class="num">${dRound(r.pB.reduce((t,v)=>t+v,0)).toFixed(1)}</b><i>${r.w0!=null?dPct(r.w0)+"% win":""}</i></span><span class="pl-arr" aria-hidden="true">→</span><span class="pl-after"><small>With the plan</small><b class="num">${dRound(r.pA.reduce((t,v)=>t+v,0)).toFixed(1)}</b><i>${r.w1!=null?dPct(r.w1)+"% win":""}</i></span></div>
-    <p class="pl-sum">${r.moves.length?`<b>${r.moves.length} pickup${r.moves.length>1?"s":""}, ${r.games} extra game${r.games>1?"s":""}</b> · expected categories won vs ${esc(on)} out of ${CATS.length}`:`Expected categories won vs ${esc(on)} out of ${CATS.length}`}<br><small class="muted">A free agent plays the same day if you add him before the first tip-off. A player on waivers only counts from the day his claim clears. Each pickup only counts on days he has a game and fits an open spot. Looks several moves ahead.</small></p></div>`;
-  const headW=head+plWhy(r);
+    <p class="pl-sum">${r.moves.length?`<b>${r.moves.length} pickup${r.moves.length>1?"s":""}, ${r.games} extra game${r.games>1?"s":""}</b> · expected categories won vs ${esc(on)} out of ${CATS.length}`:`Expected categories won vs ${esc(on)} out of ${CATS.length}`}</p></div>`;
+  const headW=head;
+  // 2.98 (BUG-399, critique D6/D14): the planner opens as a summary; settings, the rest of the moves and the how-it-works notes fold away
+  const how=`<details class="pl-how"><summary>ⓘ How the planner works</summary><p class="dsm muted">A free agent plays the same day if you add him before the first tip-off. A player on waivers only counts from the day his claim clears. Each pickup only counts on days he has a game and fits an open spot. Looks several moves ahead.</p>${plWhy(r)}<p class="dsm muted">Tap a category: <b>★ target</b> counts it 1.5×, <b>✕ punt</b> ignores it. ✕ on a move skips that player and re-plans. The plan only drops players on your Willing to drop list; 🔒 on a move takes that player off it.${who?"":" Log in to keep your settings."}</p><p class="dsm muted">Plans from ESPN projections and today's roster. Make each move after that day's games so the player you drop still plays. Add opens the add sheet with the planned drop already picked.</p></details>`;
+  const full=(lab,body)=>`<details class="pl-full"><summary>${lab}</summary>${body}</details>`;
   // controls
   const sx=r.strat,nm=k=>sx.filter(x=>x.eff===k).map(x=>esc(x.c[0])),safe=sx.filter(x=>x.eff==="n"&&x.p>=.85).map(x=>esc(x.c[0]));
   const path=`<div class="pl-path"><b>Best path vs ${esc(on)}</b>${nm("t").length?`<span class="t">★ Target ${nm("t").join(", ")}</span>`:""}${safe.length?`<span class="s">✓ Safe ${safe.join(", ")}</span>`:""}${nm("p").length?`<span class="p">✕ Punt ${nm("p").join(", ")}</span>`:""}<small class="muted">${sx.some(x=>x.own)?"Your changes are marked; the rest is picked for you.":"Picked for you from where each category stands. Tap a category below to change it."}</small></div>`;
@@ -10095,18 +10108,19 @@ DW.pl.view=function(w,T){const r=dPlan(T);if(r===undefined)return `<div class="p
     ${(()=>{const dn2=new Set(r.dl),mine=r.regs.filter(x=>!x.ir&&!dn2.has(x.n)).sort((a,b)=>a.z-b.z);
       return `<div class="pl-row pl-keep"><span class="pl-lab">Willing to drop</span>${r.dl.map(n=>`<button class="pl-lock" data-plunk="${esc(n)}" title="Tap to keep him">${esc(dashLast(n))}${typeof plhList==="function"&&plhList().some(e=>e.dl&&e.a===n)?` <small class="pl-pk">planner pickup</small>`:""}${(()=>{const x=r.regs.find(q=>q.n===n);return x&&x.minD>TODAY+plLag()?` <small class="pl-pk">drop from ${esc(dow(plAddDay(x.minD)))}</small>`:"";})()} ✕</button>`).join("")||`<small class="muted">Nobody, so the plan only uses open spots.</small>`}${who&&mine.length?`<select class="pl-add" data-plk aria-label="Add a player you'd drop"><option value="">+ Add a player</option>${mine.map(x=>`<option value="${esc(x.n)}">${esc(x.n)}</option>`).join("")}</select>`:""}${r.dAuto&&r.dl.length?`<small class="muted pl-sg">suggested</small>`:""}</div>`;})()}
     ${o.x.length?`<div class="pl-row"><span class="pl-lab">Skipped</span>${o.x.map(n=>`<button class="pl-skip" data-plux="${esc(n)}" title="Bring back">${esc(dashLast(n))} ↺</button>`).join("")}</div>`:""}
-    <p class="dsm muted pl-hint">Tap a category: <b>★ target</b> counts it 1.5×, <b>✕ punt</b> ignores it. ✕ on a move skips that player and re-plans. The plan only drops players on your Willing to drop list; 🔒 on a move takes that player off it.${who?"":" Log in to keep your settings."}</p></div>`;
-  if(!r.moves.length)return headW+path+ctl+`<p class="dempty okc">✓ No pickup raises your expected categories with these settings${r.budget?"":", or you've used your pickups"}.</p>
-    ${r.budget&&r.top&&r.top.length?`<p class="dsm muted">Best free agents with games left, if you want one anyway. To let the planner use them, add more players to Willing to drop.</p><ol class="dqal">${r.top.map(q=>`<li>${dFace(q.x.n,q.x.t,"sm")}<span>${dashNm(q.x.n)}<small class="muted">${esc(q.x.t||"")} · ${q.g} game${q.g===1?"":"s"} left${q.x.w?` · on waivers${q.x.wc?", clears "+esc(fmtET(q.x.wc).replace(/^(\w+), \w+ \d+, /,"$1 ")):""}`:""}</small></span><span></span>${dAddBtn(q.x.n,T)}</li>`).join("")}</ol>`:""}`;
+</div>`;
+  if(!r.moves.length)return headW+`<p class="dempty okc">✓ No pickup raises your expected categories with these settings${r.budget?"":", or you've used your pickups"}.</p>
+    ${r.budget&&r.top&&r.top.length?`<p class="dsm muted">Best free agents with games left, if you want one anyway. To let the planner use them, add more players to Willing to drop.</p><ol class="dqal">${r.top.map(q=>`<li>${dFace(q.x.n,q.x.t,"sm")}<span>${dashNm(q.x.n)}<small class="muted">${esc(q.x.t||"")} · ${q.g} game${q.g===1?"":"s"} left${q.x.w?` · on waivers${q.x.wc?", clears "+esc(fmtET(q.x.wc).replace(/^(\w+), \w+ \d+, /,"$1 ")):""}`:""}</small></span><span></span>${dAddBtn(q.x.n,T)}</li>`).join("")}</ol>`:""}`+full("Plan settings · categories, pickups, drop list",path+ctl+how);
   const flips=CATS.map((c,i)=>({c,a:r.pB[i],b:r.pA[i]})).filter(x=>Math.abs(x.b-x.a)>=.05);
   const cats=flips.length?`<div class="pl-cats">${flips.map(x=>`<span class="${x.a<.5&&x.b>=.5?"flip":""}"><b>${esc(x.c[0])}</b><i class="num">${dPct(x.a)}→${dPct(x.b)}%</i></span>`).join("")}</div>`:"";
   const softN=r.soft?`<p class="dsm muted">You're already in good shape this matchup, so these are small edges, not must-do moves.</p>`:"";
-  const mv=`${softN}<ol class="pl-m">${r.moves.map((m,i)=>{const ad=plActDay(m),ea=plEarly(m),today=ad===TODAY||ea===TODAY;
+  const li=(m,i)=>{const ad=plActDay(m),ea=plEarly(m),today=ad===TODAY||ea===TODAY;
     const btn=ed&&today?(m.x.w?`<button class="btn sm" data-add="${esc(m.x.n)}">Claim</button>`:`<button class="btn sm" data-pladd="${esc(m.x.n)}"${m.drop?` data-pldrop="${esc(m.drop)}"`:""}>Add</button>`):today?"":`<small class="pl-when muted">${esc(dn(ad))}</small>`;
     return `<li style="--d:${i*80}ms"><span class="pl-day">${esc(m.x.w&&m.from===m.x.wd?"Claim now":ea!=null?(ea===TODAY?"Now":dn(ea))+"–"+dn(ad):dn(ad))}</span>${dFace(m.x.n,m.x.t,"sm")}<span class="pl-who"><b>${m.x.w&&m.from===m.x.wd?"Claim":"Add"} ${dashNm(m.x.n)}</b><small class="muted">${esc(m.x.t)}${m.drop?` · drop ${esc(dashLast(m.drop))}`:" · open roster spot"}${ea!=null?plEarlyTxt(m,ea,ad):""}${m.x.w?plWvTxt(m):m.from===TODAY?` · plays today if you add him before the first tip-off${plTipTxt()?` (${esc(plTipTxt())})`:""}`:` · plays from ${esc(dow(m.from))}`}</small>
       ${m.dc.length||m.worth!=null?`<span class="pl-imp">${m.worth!=null?`<b class="num">+${Math.max(0,m.worth).toFixed(2)}</b>`:""}${m.dc.slice(0,4).map(x=>`<i>${esc(x.c[0])} +${dPct(x.d)}</i>`).join("")}</span>`:""}</span>
       <span class="pl-g" aria-label="${m.games.length} games">${r.days.map(sp=>`<i class="${m.games.includes(sp)?"on":sp>=m.from&&sp<=m.to&&gameOn(m.x.t,sp)?"no":""}" title="${esc(dn(sp))}"></i>`).join("")}<small>${m.games.length} g</small></span>
-      ${btn}${plAltHtml(m,ed&&today,dn)}<span class="pl-acts">${who&&m.drop&&r.regs.some(x=>x.n===m.drop)?`<button class="pl-x pl-kp" data-plk1="${esc(m.drop)}" aria-label="Keep ${esc(m.drop)}" title="Keep ${esc(dashLast(m.drop))}: take him off your drop list">🔒</button>`:""}${who?`<button class="pl-x" data-plx="${esc(m.x.n)}" aria-label="Skip ${esc(m.x.n)} and re-plan" title="Skip him">✕</button>`:""}</span></li>`;}).join("")}</ol>`;
+      ${btn}${plAltHtml(m,ed&&today,dn)}<span class="pl-acts">${who&&m.drop&&r.regs.some(x=>x.n===m.drop)?`<button class="pl-x pl-kp" data-plk1="${esc(m.drop)}" aria-label="Keep ${esc(m.drop)}" title="Keep ${esc(dashLast(m.drop))}: take him off your drop list">🔒</button>`:""}${who?`<button class="pl-x" data-plx="${esc(m.x.n)}" aria-label="Skip ${esc(m.x.n)} and re-plan" title="Skip him">✕</button>`:""}</span></li>`;};
+  const mv=`${softN}<ol class="pl-m">${r.moves.slice(0,2).map(li).join("")}</ol>`,more=r.moves.slice(2);
   // who plays when
   const rows=[...r.regs.map(x=>({x,k:"reg"})),...r.moves.map(m=>({x:m.x,k:"add",m}))];
   const cell=(row,sp)=>{const u=r.cur.use[sp];const n=row.x.n;
@@ -10117,7 +10131,7 @@ DW.pl.view=function(w,T){const r=dPlan(T);if(r===undefined)return `<div class="p
   const grid=`<details class="pl-wg"><summary>Who plays when <small class="muted">● starts · ○ has a game but no open spot · ✕ dropped</small></summary><div class="pl-wgw"><table class="pl-tab"><thead><tr><th></th>${r.days.map(sp=>`<th class="${sp===TODAY?"tdy":""}">${esc(sp===TODAY?"Today":dow(sp).slice(0,3))}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(row=>`<tr class="${row.k}"><th>${row.k==="add"?'<i class="pl-new">+</i>':""}${row.k==="reg"&&r.dl.includes(row.x.n)?'<i class="pl-lk" title="Willing to drop">↓</i>':""}${esc(dashLast(row.x.n))}</th>${r.days.map(sp=>cell(row,sp)).join("")}</tr>`).join("")}</tbody>
     <tfoot><tr><th>Spots filled</th>${r.days.map(sp=>`<td class="num">${filled(sp)}</td>`).join("")}</tr></tfoot></table></div></details>`;
-  return headW+path+cats+mv+ctl+grid+`<p class="dsm muted">Plans from ESPN projections and today's roster. Make each move after that day's games so the player you drop still plays. Add opens the add sheet with the planned drop already picked.</p>`;};
+  return headW+cats+mv+full(`Full plan${more.length?` · ${more.length} more move${more.length>1?"s":""}`:""} · settings · who plays when`,(more.length?`<ol class="pl-m" start="3">${more.map((m,i)=>li(m,i+2)).join("")}</ol>`:"")+path+ctl+grid+how);};
 
 // controls
 document.addEventListener("click",e=>{if(nav!=="dash")return;let b;const o=PLO();
@@ -10227,7 +10241,7 @@ DW.or={name:"Opportunity radar",desc:"When a starter is ruled OUT, the teammates
         const bm=dStatBumps(b.base,b.line);
         return `<li>${dFace(b.n,b.t,"sm")}<span class="or-who"><b>${dashNm(b.n)}</b>${tag}<small class="muted">${Math.round(dMinOf(b.base))}→${Math.round(dMinOf(b.line))} min${bm.map(x=>` · ${x.l} +${x.d.toFixed(1)}`).join("")}</small><small class="or-src">${b.nWo?`${b.nWo} game${b.nWo>1?"s":""} without him${b.nWo===1?" + estimate":""}`:"estimate: he hasn't missed a game yet"}</small></span>
           <b class="or-dz num">+${b.dz.toFixed(1)}</b>${!b.own&&ed?`<button class="btn sm" data-add="${esc(b.n)}">${b.w?"Claim":"Add"}</button>`:""}</li>`;}).join("")}</ul></li>`).join("")}</ol>${xs.length>lim?`<p class="dsm muted">${xs.length-lim} more starter${xs.length-lim>1?"s":""} out. Make this widget full width (Edit) to see them all.</p>`:""}
-    <p class="dsm muted">+ is the change in value per game (z-score across your categories). Free agents here also count in the Win-the-week planner while the starter is out.</p>`;}};
+    <details class="dhow"><summary>ⓘ What the numbers mean</summary><p class="dsm muted">+ is the change in value per game (z-score across your categories). Free agents here also count in the Win-the-week planner while the starter is out.</p></details>`;}};
 
 // planner: free agents use their "starter out" line, and the move says why
 if(typeof dPlanBuild2==="function"){const _b=dPlanBuild2;dPlanBuild2=function(T,o){const sv={};
@@ -10243,7 +10257,7 @@ function dCloser(T){const opp=dOpp(T);if(!opp)return null;const days=DAYS.filter
   const me=fcProj(T),op=fcProj(opp),B=op.fin;
   const cands=[];dNowP(T).filter(healthy).forEach(p=>{const pg=pgLine(p.pj)||(recentPG(p.n,14)||{}).pg;if(!pg)return;
     days.forEach(sp=>{if(gameOn(p.t,sp)&&upcoming(p.t,sp)&&startedOn(p,sp)&&!(sp===TODAY&&locked({t:p.t},sp)))cands.push({n:p.n,t:p.t,sp,pg});});});
-  const exp=tot=>dExpCats(tot,B),probs=tot=>CATS.map(c=>dLogit(val(tot,c),val(B,c),c));
+  const exp=tot=>dExpCats(tot,B),probs=tot=>CATS.map(c=>catP({now:me.now,fin:tot,done:me.done},op,c));
   let tot=me.fin.slice(),cur=exp(tot);const bench=[],used=new Set();
   for(let k=0;k<8;k++){let best=null;cands.forEach((c,i)=>{if(used.has(i))return;const t2=tot.map((v,j)=>v-(+c.pg[j]||0)),e=exp(t2);if(e-cur>.03&&(!best||e>best.e))best={i,e,t2};});
     if(!best)break;used.add(best.i);bench.push(cands[best.i]);tot=best.t2;cur=best.e;}
@@ -10252,10 +10266,10 @@ function dCloser(T){const opp=dOpp(T);if(!opp)return null;const days=DAYS.filter
   return {opp,days,me,op,p0,p1,tot,e0:exp(me.fin),e1:cur,bench:Object.values(by),wp0:winProb({fin:me.fin},{fin:B}),wp1:winProb({fin:tot},{fin:B})};}
 DW.cl={name:"Sunday closer",desc:"Late in the week: which categories are safe, gone or still open, and who to bench on which day to protect a close FG% or FT% lead.",s:"w",
   view(w,T){const r=dCloser(T);if(!r)return dashEmpty("No matchup this week.");if(r.done)return dashEmpty("This matchup is over.");
-    const on=dShort(r.opp),late=r.days.length<=3,st=p=>p>=.9?["safe","Safe"]:p<=.1?["gone","Gone"]:p>=.6?["lean","Leaning yours"]:p<=.4?["lean2","Leaning theirs"]:["toss","Toss-up"];
+    const on=dShort(r.opp),late=r.days.length<=3,st=catLbl;
     const rows=CATS.map((c,i)=>{const s=st(r.p1[i]),mv=Math.abs(r.p1[i]-r.p0[i])>=.04;
-      return `<tr class="${s[0]}"><th>${esc(c[0])}</th><td class="num">${esc(fmtStat(val(r.me.now,c),c,true))}<small> – ${esc(fmtStat(val(r.op.now,c),c,true))}</small></td><td class="num">${esc(fmtStat(val(r.tot,c),c,true))}<small> – ${esc(fmtStat(val(r.op.fin,c),c,true))}</small></td><td class="num"><b>${dPct(r.p1[i])}%</b>${mv?`<small class="${r.p1[i]>r.p0[i]?"up":"dn"}"> ${r.p1[i]>r.p0[i]?"▲":"▼"}${Math.abs(dPct(r.p1[i])-dPct(r.p0[i]))}</small>`:""}</td><td><span class="cl-chip ${s[0]}">${s[1]}</span></td></tr>`;}).join("");
-    const cnt=k=>r.p1.filter(p=>k==="safe"?p>=.9:k==="gone"?p<=.1:p>.1&&p<.9).length;
+      return `<tr class="${s[0]}"><th>${esc(c[0])}<span class="cl-chip cl-m ${s[0]}">${s[1]}</span></th><td class="num">${esc(fmtStat(val(r.me.now,c),c,true))}<small> – ${esc(fmtStat(val(r.op.now,c),c,true))}</small></td><td class="num">${esc(fmtStat(val(r.tot,c),c,true))}<small> – ${esc(fmtStat(val(r.op.fin,c),c,true))}</small></td><td class="num"><b>${dPct(r.p1[i])}%</b>${mv?`<small class="${r.p1[i]>r.p0[i]?"up":"dn"}"> ${r.p1[i]>r.p0[i]?"▲":"▼"}${Math.abs(dPct(r.p1[i])-dPct(r.p0[i]))}</small>`:""}</td><td><span class="cl-chip ${s[0]}">${s[1]}</span></td></tr>`;}).join("");
+    const cnt=k=>r.p1.filter(p=>{const x=catLbl(p)[0];return k==="safe"?x==="safe":k==="gone"?x==="gone":x!=="safe"&&x!=="gone";}).length;
     const adv=r.bench.length?`<div class="cl-adv${late?"":" early"}"><p><b>${late?"Bench to protect your lead":"Early read: bench to protect"}</b> · expected categories ${dRound(r.e0).toFixed(1)} → <b>${dRound(r.e1).toFixed(1)}</b>${r.wp0!=null?` · win ${dPct(r.wp0)}% → ${dPct(r.wp1)}%`:""}</p>
       <ul>${r.bench.map(b=>`<li>${dFace(b.n,b.t,"sm")}<span><b>Sit ${dashNm(b.n)}</b><small class="muted"> ${b.days.sort((a,c)=>a-c).map(sp=>sp===TODAY?"today":dow(sp)).join(", ")}</small></span></li>`).join("")}</ul>
       ${late?"":`<small class="muted">${r.days.length} days left, so projections can still swing. Check again on the last two days.</small>`}<button class="btn sm" data-nav="team">Set lineup</button></div>`
@@ -10837,7 +10851,7 @@ DW.fw={name:"First to the wire",desc:"New multi-game absences within minutes of 
           :`<p class="dsm muted">No free agent gains enough from this one.</p>`}
         ${tk.length?`<p class="dsm muted fw-tk">${tk.map(b=>`${esc(dashLast(b.n))} (+${b.dz.toFixed(1)}) ${b.own.id===T?"is yours":`went to ${esc(b.own.nm)}`}`).join(" · ")}</p>`:""}</li>`;}).join("")}</ol>
       ${fresh.length?`<button class="btn sm ghost fw-ok" data-fwseen="1">Got it</button>`:""}
-      <p class="dsm muted">+ is the change in value per game (z-score across your categories), from this season's games without him. Waiver players go to the best claim, so put yours in early.</p>`;}};
+      <details class="dhow"><summary>ⓘ What the numbers mean</summary><p class="dsm muted">+ is the change in value per game (z-score across your categories), from this season's games without him. Waiver players go to the best claim, so put yours in early.</p></details>`;}};
 
 // alert on the dashboard + a toast anywhere in the app the first time a new one shows up
 {const _a=dashAlerts;dashAlerts=function(T){const out=_a.apply(this,arguments);try{if(T&&T===myTeamNum()){const seen=new Set(wireSeen()),f=dWire().filter(s=>!seen.has(wireKey(s))&&s.bens.some(b=>!b.own));
@@ -10866,10 +10880,11 @@ function dSeasonPlan(T){const k=T+":"+TODAY+":"+TXLOG.length+":"+Object.keys(STA
   const games=[],mine=[];
   for(let n=1;n<=reg;n++){if(weekDone(n)||!CAL[n-1])continue;const WT={};const wt=X=>WT[X]||(WT[X]=dWeekTot(X,n,NS));
     (W[n]||[]).forEach(([a,b])=>{if(!TEAMS[a]||!TEAMS[b])return;let ps=null;
-      if(n===cw){try{const A=fcProj(a),B=fcProj(b);ps=CATS.map(c=>dLogit(val(A.fin,c),val(B.fin,c),c));}catch(e){ps=null;}}
+      // this week: the same chances and win % as the matchup card (BUG-397)
+      let wpA=null;if(n===cw){try{const A=fcProj(a),B=fcProj(b);ps=CATS.map(c=>catP(A,B,c));wpA=winProb(A,B);}catch(e){ps=null;}}
       if(!ps){const A=wt(a).tot,B=wt(b).tot;ps=CATS.map(c=>dLogit(val(A,c),val(B,c),c));}
       const gi=games.length;games.push([a,b,ps]);
-      if(a===T||b===T){const me=a===T,o=me?b:a,pm=me?ps:ps.map(x=>1-x);mine.push({n,o,gi,me,pm,exp:pm.reduce((s,x)=>s+x,0),gm:n===cw?null:wt(T).g,go:n===cw?null:wt(o).g});}});}
+      if(a===T||b===T){const me=a===T,o=me?b:a,pm=me?ps:ps.map(x=>1-x);mine.push({n,o,gi,me,pm,wc:wpA==null?null:me?wpA:1-wpA,exp:pm.reduce((s,x)=>s+x,0),gm:n===cw?null:wt(T).g,go:n===cw?null:wt(o).g});}});}
   if(!mine.length){SVP={mine:[],P,odds:null,reg};SVP_K=k;return SVP;}
   const res={};mine.forEach(m=>res[m.gi]={win:0,mw:0,ml:0});let made=0;const seed=new Array(ids.length).fill(0);
   for(let s=0;s<N;s++){const rec={};ids.forEach(x=>{const r=STAND[x]?.rec||[0,0,0];rec[x]=[r[0],r[1],r[2]];});const wonG={};
@@ -10879,7 +10894,7 @@ function dSeasonPlan(T){const k=T+":"+TODAY+":"+TXLOG.length+":"+Object.keys(STA
     const tb=Object.fromEntries(ids.map(x=>[x,rnd()]));const o=ids.slice().sort((x,y)=>pctW(rec[y])-pctW(rec[x])||rec[y][0]-rec[x][0]||tb[y]-tb[x]);
     const pos=o.indexOf(T),inn=pos<P;seed[pos]++;if(inn)made++;
     mine.forEach(m=>{const R=res[m.gi];if(wonG[m.gi]){R.win++;if(inn)R.mw++;}else if(inn)R.ml++;});}
-  mine.forEach(m=>{const R=res[m.gi],nw=R.win,nl=N-R.win;m.p=nw/N;m.ifW=nw>=60?R.mw/nw:null;m.ifL=nl>=60?R.ml/nl:null;m.lev=m.ifW!=null&&m.ifL!=null?Math.max(0,m.ifW-m.ifL):0;
+  mine.forEach(m=>{const R=res[m.gi],nw=R.win,nl=N-R.win;m.p=m.wc!=null?m.wc:nw/N;m.ifW=nw>=60?R.mw/nw:null;m.ifL=nl>=60?R.ml/nl:null;m.lev=m.ifW!=null&&m.ifL!=null?Math.max(0,m.ifW-m.ifL):0;
     m.tag=m.p>=.75?"safe":m.p<=.25?"long":"swing";});
   // the three weeks that move your chances most (and are winnable) are the must-wins
   mine.filter(m=>m.tag==="swing"&&m.lev>=.08).sort((a,b)=>b.lev-a.lev).slice(0,3).forEach(m=>m.tag="must");
@@ -11610,7 +11625,7 @@ DW.pr={name:"Protect your ratios",desc:"Who to sit tonight to protect FG% or FT%
 function orgCd(T){const now=Date.now();let next=null;
   for(const sp of [TODAY,TODAY+1,TODAY+2]){TEAMS[T].P.filter(p=>startedOn(p,sp)||sp>TODAY).forEach(p=>{const tip=dTip(sp,p.t);if(tip&&tip>now&&(!next||tip<next.tip))next={tip,p,sp};});if(next)break;}
   const mine=TEAMS[T].P.filter(p=>gameOn(p.t,TODAY)&&startedOn(p,TODAY)).length;
-  return `<p class="og-cd"><span aria-hidden="true">⏱</span>${next?`<span>${esc(dashLast(next.p.n))} tips off ${next.sp===TODAY?"today":esc(dow(next.sp))} in <b class="num" data-dtick="${next.tip}">--:--:--</b></span>`:`<span>No more tip-offs for your players in the next 2 days</span>`}<small class="muted">${mine} of your starters play today</small></p>`;}
+  return `<p class="og-cd"><span aria-hidden="true">⏱</span>${next?`<span>${esc(dashLast(next.p.n))} tips off ${next.sp===TODAY?"today":esc(dow(next.sp))} in <b class="num" data-dtick="${next.tip}">--:--:--</b></span>`:`<span>No more tip-offs for your players in the next 2 days</span>`}</p>`;}
 {const _v=DW.xa.view;DW.xa.view=function(w,T){const h=_v.apply(this,arguments);if(!nepOn()||!orgNow()||!dOpp(T)||dashW().some(x=>x.k==="cd"))return h;return h+orgSafe(()=>orgCd(T),"");};}
 
 // ---- Jump chips ----
@@ -11736,8 +11751,14 @@ winProb=function(a,b){
   const ps=CATS.map(c=>wpCat(a,b,c));
   let d={0:1};ps.forEach(p=>{const n={};for(const k in d){n[+k+1]=(n[+k+1]||0)+d[k]*p;n[+k-1]=(n[+k-1]||0)+d[k]*(1-p);}d=n;});
   let w=0;for(const k in d)w+=+k>0?d[k]:+k===0?d[k]/2:0;return w;};
-// projected categories that are close: the projected leader wins it less than 65% of the time
-const wpClose=(a,b)=>{try{if(!a.now||!b.now||(a.done&&b.done))return 0;return CATS.filter(c=>{const p=wpCat(a,b,c);return p>.35&&p<.65;}).length;}catch(e){return 0;}};
+// 2.98 (BUG-398, design critique D2): one chance per category and one set of words everywhere. catP is the
+// chance the win % is built from (live model during a matchup, the old curve otherwise); catLbl turns it into
+// the same label on the card, Protect your ratios and the close count.
+const catP=(a,b,c)=>{try{if(a&&b&&a.now&&b.now&&!(a.done&&b.done))return wpCat(a,b,c);}catch(e){}return dLogit(val(a.fin,c),val(b.fin,c),c);};
+const CAT_LBL=[[.9,"safe","Safe"],[.6,"lean","Leaning yours"],[.4,"toss","Toss-up"],[.1,"lean2","Leaning theirs"],[-1,"gone","Gone"]];
+const catLbl=p=>{const x=CAT_LBL.find(r=>p>=r[0])||CAT_LBL[4];return [x[1],x[2]];};
+// projected categories that are close = the toss-ups (40-60%)
+const wpClose=(a,b)=>{try{if(!a.now||!b.now||(a.done&&b.done))return 0;return CATS.filter(c=>catLbl(catP(a,b,c))[0]==="toss").length;}catch(e){return 0;}};
 /* ============================================================================
    iPHONE DUO, ROUND 3 (2.85, Arp 2026-11-17: "fix all and do all" on the Duo
    review doc https://claude.ai/artifact/3jc6QQZtsC7mjNN9UGZyF8).
@@ -12606,6 +12627,129 @@ setTimeout(()=>{aiFeedPush();setInterval(()=>{if(!document.hidden)aiFeedPush();}
     if(max>=s.y-2){scrollTo(0,s.y);if(Math.abs(scrollY-s.y)<3){RESTORE.done=(RESTORE.done||0)+1;if(RESTORE.done>=4)RESTORE.on=false;}}};
   const iv=setInterval(()=>{tryRestore();if(!RESTORE.on){clearInterval(iv);save();}},250);
 })();
+/* ============================================================================
+   2.98 (2026-12-12). Arp: "make all the fixes" from the Dashboard design
+   critique (https://claude.ai/artifact/SkfsyEk4jmGZq7QPXHty8M). Every fact
+   keeps one home; nothing is deleted, it moves, merges or folds.
+   - D1/D2 (BUG-397/398): card, Season win plan, Protect your ratios and the
+     close count use the same category chances and the same words
+     (zz_wire, zn_nep, zs_tools, zzzzzz_wp catP/catLbl).
+   - D6/D14 (BUG-399): planner opens as a summary (zr_plan2); notes fold.
+   - D7/D9 (BUG-400): Playoff race tile (Win plan | Chances tabs), Pulse
+     without the playoff card, Pickups pairs, full-width Trades tiles.
+   - D10 (BUG-401): Next move line under the score card.
+   - D8/D13 (BUG-402): one matchup picker; league scoreboard from your side.
+   - D3/D4/D5/D11/D12 (BUG-403): phone record, ratios, chips, tap sizes, text.
+   - D15 (BUG-404): phone tab bar shows 4 tabs + More when there are more than 5.
+   ============================================================================ */
+
+// ---- Playoff race: Season win plan and Playoff chances as one tabbed tile ----
+DW.px={name:"Playoff race",desc:"Your season in one tile: the win plan for every matchup left (must-wins, swing weeks) and every team's playoff chances.",s:"f",
+  view(w,T){return orgTabs("px",w,T,[{id:"pl",l:"Win plan",k:"sv"},{id:"ch",l:"Chances",k:"po"}],"pl");}};
+
+// ---- the layout (NEP_VER 11) ----
+NEP_DEF.splice(0,NEP_DEF.length,
+  ["xa","f"],["kp","f"],["jc","f"],
+  OH("tn","Tonight","Set the lineup before tip-off"),["tl","w"],["otl","w"],["pr","f"],
+  OH("pk","Pickups","Decide adds and drops"),["pl","f"],["pa","w"],["pi","w"],["is","f"],
+  OH("op","Your opponent","What they did and what they'll do"),["ox","f"],
+  OH("nw","Next week","Line up Monday's pickups"),["nx","f"],
+  OH("tr","Trades","Make the roster better for the season"),["tg","f"],["sb","f"],["id","f"],
+  OH("sn","The season","Track the playoff race"),["px","f"],["ps","f"],["ls","f"]);
+NEP_VER=11;
+ORG_PAIRS.splice(0,ORG_PAIRS.length,["pa","pi"]);
+
+// ---- Next move: the planner's first move right under the score card ----
+function critNext(T){if(typeof DPL==="undefined"||!DPL||DPL.done||!Array.isArray(DPL.moves)||!DPL.moves.length)return "";
+  if(String(DPL_K).split(":")[0]!==String(T))return "";
+  const m=DPL.moves[0],ad=plActDay(m),ea=plEarly(m),today=ad===TODAY||ea===TODAY,claim=m.x.w&&m.from===m.x.wd;
+  const when=today?(m.from===TODAY&&!m.x.w&&plTipTxt()?`today before ${plTipTxt()}`:"today"):`on ${dow(ad)}`;
+  return `<p class="crit-nm"><span class="crit-nl">Next move</span><span><b>${claim?"Claim":"Add"} ${esc(dashLast(m.x.n))}</b>${m.drop?`, drop ${esc(dashLast(m.drop))}`:""} <small class="muted">${esc(when)}</small></span><button class="btn sm ghost" data-critplan>See plan</button></p>`;}
+{const _v=DW.xa.view;DW.xa.view=function(w,T){const h=_v.apply(this,arguments);if(!nepOn()||!orgNow())return h;let x="";try{x=critNext(T);}catch(e){}return h+x;};}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-critplan]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const t=document.querySelector("#dgrid>.dtile.dk-pl");if(!t)return;t.classList.add("in");const bar=document.querySelector("#dgrid>.dtile.dk-jc");
+  scrollTo({top:Math.max(0,t.getBoundingClientRect().top+scrollY-(bar?bar.getBoundingClientRect().height:0)-16),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});},true);
+
+// ---- one matchup picker: the dashboard's own ‹ › strip steps aside while the header's picker is on screen ----
+function critHp(){const s=document.getElementById("weekPick");const on=!!(s&&s.offsetParent);document.body.classList.toggle("crit-hp",on);}
+
+// ---- phone: text under 12px gets 12px (labels, sub-lines); avatars, slot pills and tiny marks keep their size ----
+const CRIT_SKIP=".hav,.slot,svg,u,.pl-g,.kp-mini,.kp-pips,.og-n,.pl-tab,.ps-g";
+function critText(){const g=document.getElementById("dgrid");if(!g||!PHONE()||!document.body.classList.contains("nepon"))return;
+  g.querySelectorAll(".dtile *").forEach(e=>{if(e.closest(CRIT_SKIP))return;let own=false;for(const n of e.childNodes)if(n.nodeType===3&&n.textContent.trim()){own=true;break;}if(!own)return;
+    if(e.style.fontSize==="12px")return;if(parseFloat(getComputedStyle(e).fontSize)<11.95)e.style.fontSize="12px";});}
+
+// ---- phone tab bar: 4 tabs + More when more than 5 are showing ----
+const CRIT_MORE_ICON=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>`;
+function critTabs(){const nv=document.getElementById("mainnav");if(!nv)return;let mb=nv.querySelector(".crit-more");
+  const phone=matchMedia("(max-width:640px)").matches&&!document.body.classList.contains("duow");
+  const vis=[...nv.querySelectorAll("[data-nav]")].filter(b=>!b.classList.contains("uihide")&&getComputedStyle(b).display!=="none"||b.classList.contains("crit-ov"));
+  nv.querySelectorAll(".crit-ov").forEach(b=>b.classList.remove("crit-ov"));
+  if(!phone||vis.length<=5){if(mb)mb.hidden=true;return;}
+  const over=vis.slice(4);over.forEach(b=>b.classList.add("crit-ov"));
+  if(!mb){mb=document.createElement("button");mb.type="button";mb.className="crit-more";mb.setAttribute("aria-haspopup","true");nv.appendChild(mb);}
+  mb.hidden=false;nv.appendChild(mb);const act=over.find(b=>b.dataset.nav===nav);
+  mb.setAttribute("aria-selected",act?"true":"false");mb.innerHTML=`${CRIT_MORE_ICON}<span>${act?esc(act.textContent.trim()):"More"}</span>`;mb.setAttribute("aria-label",`More sections${act?", now on "+act.textContent.trim():""}`);}
+function critMoreSheet(){const nv=document.getElementById("mainnav");let pop=document.getElementById("critMorePop");
+  if(pop){pop.remove();return;}const over=[...nv.querySelectorAll(".crit-ov")];if(!over.length)return;
+  pop=document.createElement("div");pop.id="critMorePop";pop.setAttribute("role","menu");
+  pop.innerHTML=over.map(b=>`<button role="menuitem" data-critgo="${esc(b.dataset.nav)}" class="${b.dataset.nav===nav?"on":""}">${b.querySelector("svg")?b.querySelector("svg").outerHTML:""}<span>${esc(b.textContent.trim())}</span></button>`).join("");
+  document.body.appendChild(pop);setTimeout(()=>{const f=pop.querySelector("button");if(f)f.focus();},0);}
+document.addEventListener("click",e=>{const m=e.target.closest(".crit-more");if(m){e.preventDefault();e.stopPropagation();critMoreSheet();return;}
+  const g=e.target.closest("[data-critgo]");const pop=document.getElementById("critMorePop");
+  if(g){e.preventDefault();e.stopPropagation();const b=document.querySelector(`#mainnav [data-nav="${CSS.escape(g.dataset.critgo)}"]`);if(pop)pop.remove();if(b)b.click();return;}
+  if(pop&&!e.target.closest("#critMorePop"))pop.remove();},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const pop=document.getElementById("critMorePop");if(pop)pop.remove();}});
+{const _t=uiTabs;uiTabs=function(){const r=_t.apply(this,arguments);try{critTabs();}catch(e){}return r;};}
+addEventListener("resize",()=>{try{critTabs();critHp();}catch(e){}});
+
+{const _rr=renderRosters;renderRosters=function(){const r=_rr.apply(this,arguments);try{critHp();critTabs();if(nav==="dash")critText();}catch(e){}return r;};}
+{const _dp=dashPaint;dashPaint=function(){const r=_dp.apply(this,arguments);try{critHp();critText();}catch(e){}return r;};}
+
+{const s=document.createElement("style");s.textContent=`
+/* record on one line (D4) */
+.xa-score b.num{white-space:nowrap}
+@media (max-width:640px){.xa-score b.num{font-size:clamp(1.3rem,7vw,1.9rem)}.xa-score{flex-wrap:wrap}}
+/* Protect your ratios on phones: label under the category, no fifth column (D5); desktop keeps the table compact */
+.cl-chip.cl-m{display:none}
+@media (max-width:640px){.cl-t th .cl-chip.cl-m{display:block;width:max-content;margin-top:3px}.cl-t td:last-child,.cl-t thead th:last-child{display:none}}
+@media (min-width:641px){.cl-t{max-width:760px}}
+/* jump chips: fade on the edge that has more (D3) */
+.og-jc{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+/* one matchup picker (D8) */
+body.crit-hp .dash .dwk{display:none}
+/* league scoreboard names (D13) */
+.ls-t{min-width:0}.ls-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* next move (D10) */
+.crit-nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:.92rem}
+.crit-nm .crit-nl{font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.crit-nm>span:nth-child(2){flex:1 1 auto;min-width:0}.crit-nm button{margin-left:auto}
+/* planner folds (D6/D14) */
+.pl-full,.pl-how,.dhow{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.pl-full>summary,.pl-how>summary,.dhow>summary{cursor:pointer;font-weight:700;font-size:.85rem;color:var(--accent);padding:10px 0;min-height:24px;list-style-position:inside}
+.pl-how>summary,.dhow>summary{color:var(--muted);font-weight:600}
+.pl-full[open]>summary{margin-bottom:6px}
+/* phone touch sizes (D11) */
+@media (max-width:640px){
+  #dgrid :is(.og-jc button,.og-tabs button,.dfoldb,.btn.sm,.pl-cat,.pl-lock,[data-pln],.dtlmore){min-height:44px;box-sizing:border-box}
+  #dgrid :is(.btn.sm,.dfoldb,.dtlmore){display:inline-flex;align-items:center;justify-content:center}
+  body.nepon .dash.dnep{--muted:color-mix(in srgb,var(--ink) 72%,transparent)}
+}
+/* phone tab bar More (D15) */
+.crit-more{display:none}
+@media (max-width:640px){
+  body:not(.duow) #mainnav .crit-ov{display:none!important}
+  body:not(.duow) #mainnav .crit-more:not([hidden]){all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px 6px;font-family:var(--f-display);font-weight:700;font-size:.66rem;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);border-top:3px solid transparent;flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.duow) #mainnav .crit-more[aria-selected="true"]{border-top-color:var(--accent);color:var(--accent)}
+  #mainnav .crit-more svg{width:22px;height:22px;fill:currentColor;stroke:none}
+  #mainnav .crit-more span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+#critMorePop{position:fixed;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:grid;min-width:200px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 40px -12px rgba(0,0,0,.55)}
+#critMorePop button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;color:var(--ink)}
+#critMorePop button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#critMorePop button.on{color:var(--accent)}#critMorePop button:focus-visible{outline:2px solid var(--accent)}
+#critMorePop button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+`;document.head.appendChild(s);}
 /* ============================================================================
    NEW ERA LOOK (2.18, Arp 2026-10-30: "modernize the UI a bit more. Make it a theme called NEW ARP"; Arp renamed it New Era the same day).
    Display › Look: Classic | New Era, saved per login (prefs.style, localStorage dfStyle). Works with
