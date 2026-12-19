@@ -4,6 +4,9 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"2.99",date:"2026-12-19",title:"Projected ladder",notes:[
+    ["405","New","Projected ladder widget (+ Add widget on any board): the standings with this matchup's result added. Projected finish uses each matchup's projected category score (the same as the score cards); If it ended now uses the score right now. Each team shows its move up or down, this week's score and win chance, its new record, games back and the playoff line. Past matchups show how that week moved the ladder."],
+    ["406","New","New Era + has its own Projected ladder in The season: a now-to-projected chart of every team's spot (your line glows, your opponent's is red), your spot now and projected, and 2,000 runs of this week's categories that show each team's range of spots and your chances to climb, drop or be in the playoff spots after this week. It's added once to New Era + boards already set up."]]},
   {v:"2.98",date:"2026-12-12",title:"Dashboard cleanup from the design review",notes:[
     ["397","Fix","The Season win plan's row for this week now shows the same win chance as the matchup card (it showed 81% while the card said 88%)."],
     ["398","Fix","Category labels match everywhere: the matchup card, Protect your ratios and the close count all use Safe, Leaning yours, Toss-up, Leaning theirs and Gone from the same chances. \"N close\" counts the toss-ups (40–60%)."],
