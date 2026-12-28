@@ -3,8 +3,8 @@
 const fs=require("fs"),path=require("path"),assert=require("assert");
 const src=fs.readFileSync(path.join(__dirname,"../src/zzzzzzzzzzzzzzzz_venn.js"),"utf8");
 const cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
-const code=cut("/* ---- VN ENGINE ---- */","/* ---- END VN ENGINE ---- */")+cut("// ---------------------------------------------------------------- chart layout","const VN_RN=");
-const E=new Function(code+";return {VN_ST,vnRaw,vnZv,vnCtx,vnZ,vnScore,vnRd,vnFmt,vnCircle,vnRegions,vnReal,vnRig,vnRigOk,vnIs,vnKobe,vnCondLbl,VN_G,VN_SLOTS,vnBitsAt};")();
+const code=cut("/* ---- VN ENGINE ---- */","/* ---- END VN ENGINE ---- */")+cut("// ---------------------------------------------------------------- chart layout","// how wide the chart can be");
+const E=new Function(code+";return {VN_ST,vnRaw,vnZv,vnCtx,vnZ,vnScore,vnRd,vnFmt,vnCircle,vnRegions,vnReal,vnRig,vnRigOk,vnIs,vnKobe,vnCondLbl,VN_G,vnSize,vnBitsAt};")();
 let ok=0;const t=(name,f)=>{f();ok++;console.log("ok -",name);};
 // fixed sample data: a seeded league of 139 rostered players + 40 free agents
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -64,9 +64,10 @@ t("Thinks he's Kobe: Tatum in first two, Kobe in PPG + Is Kobe, nobody in all 3"
   assert(K.circles[0].inn.has("Jayson Tatum")&&K.circles[1].inn.has("Jayson Tatum")&&!K.circles[2].inn.has("Jayson Tatum"));
   assert(K.circles[1].inn.has("Kobe Bryant")&&K.circles[2].inn.has("Kobe Bryant"));assert.strictEqual(K.cut,25);
   const low=E.vnKobe(base,"Draymond Green","Kobe Bryant");assert.strictEqual(low.cut,8.6);});
-t("chart layout: every chip spot is inside its region and no two chips overlap",()=>{const {VN_SLOTS:S,VN_G:G,vnBitsAt}=E,all=[];
-  for(let b=1;b<8;b++){assert(S[b].length>=(b===7?2:1),"room in region "+b+": "+S[b].length);S[b].forEach(([x,y])=>{assert.strictEqual(vnBitsAt(x,y),b);all.push([x,y]);});}
-  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)assert(Math.abs(all[i][0]-all[j][0])>=G.cw||Math.abs(all[i][1]-all[j][1])>=G.ch,"overlap "+all[i]+" "+all[j]);
-  for(let b=1;b<8;b++){if(!S[b].m)continue;const [x,y]=S[b].m;assert.strictEqual(vnBitsAt(x,y),b,"+N in region "+b);all.forEach(([a,c])=>assert(Math.abs(x-a)>=(G.cw+9)/2||Math.abs(y-c)>=(G.ch+6)/2,"+N overlaps a chip in "+b));}
-  console.log("    spots per region:",[1,2,4,3,5,6,7].map(b=>b+":"+S[b].length+(S[b].m?"+N":"")).join(" "));});
+t("chart layout at phone, tablet and computer sizes: every chip spot is inside its region and no two chips overlap",()=>{const {vnSize,VN_G:G,vnBitsAt}=E;
+  for(const W of [320,370,460,560,700,860,1000]){const Z=vnSize(W),S=Z.S,cw=Z.w/W*100,ch=Z.h/W*100,pw=30/W*100,ph=20/W*100,all=[];
+    for(let b=1;b<8;b++){assert(S[b].length>=(b===7?3:1),W+": room in region "+b+": "+S[b].length);S[b].forEach(([x,y])=>{assert.strictEqual(vnBitsAt(x,y),b);all.push([x,y]);});}
+    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)assert(Math.abs(all[i][0]-all[j][0])>=cw-1e-9||Math.abs(all[i][1]-all[j][1])>=ch-1e-9,W+" overlap "+all[i]+" "+all[j]);
+    for(let b=1;b<8;b++){if(!S[b].m)continue;const [x,y]=S[b].m;assert.strictEqual(vnBitsAt(x,y),b,"+N in region "+b);all.forEach(([a,c])=>assert(Math.abs(x-a)>=(cw+pw)/2-1e-9||Math.abs(y-c)>=(ch+ph)/2-1e-9,"+N overlaps a chip in "+b));}
+    console.log("    "+W+"px spots:",[1,2,4,3,5,6,7].map(b=>b+":"+S[b].length+(S[b].m?"+N":"")).join(" "),"total",all.length);}});
 console.log(`\n${ok} tests passed`);

@@ -138,20 +138,26 @@ const vnSave=()=>{try{localStorage.setItem("dfVenn",JSON.stringify(VN));}catch(e
 
 // ---------------------------------------------------------------- chart layout
 // chart box is 100 wide by 112 tall (percent units). Circles: left, right, bottom.
-const VN_G={A:[37,43],B:[63,43],C:[50,65.5],r:31,cw:15.5,ch:14,tag:[50,37.6]};
+const VN_G={A:[36,43],B:[64,43],C:[50,67.2],r:32,tag:[50,38.2]};
 const vnIn=(x,y,c)=>Math.hypot(x-c[0],y-c[1])<VN_G.r;
 const vnBitsAt=(x,y)=>(vnIn(x,y,VN_G.A)?1:0)|(vnIn(x,y,VN_G.B)?2:0)|(vnIn(x,y,VN_G.C)?4:0);
 const vnMargin=(x,y)=>Math.min(...[VN_G.A,VN_G.B,VN_G.C].map(c=>Math.abs(VN_G.r-Math.hypot(x-c[0],y-c[1]))));
-// chip spots for every region, placed once (no two chips overlapping, the "All 3" tag kept clear).
+// chip spots for every region for one chip size (no two chips overlapping, the "All 3" tag kept clear).
+// Chip sizes are in chart units (1 unit = 1% of the chart's width), so a bigger chart fits more players.
 // Each region tries a few packing orders and keeps the one that fits the most chips.
-const VN_SLOTS=(()=>{const S={},taken=[[VN_G.tag[0],VN_G.tag[1],12,3.2]],{cw,ch}=VN_G;
+const VN_SLOTC={};
+// the top circles' names sit just above the circles (lh = a name's height in chart units)
+const vnLabY=lh=>Math.max(.5,10.6-lh);
+function vnSlots(cw,ch,pw,ph,lh){lh=lh||6;const key=[cw,ch,pw,ph,lh].map(v=>v.toFixed(2)).join();if(VN_SLOTC[key])return VN_SLOTC[key];
+  // the circle names sit above the top circles and under the bottom one: keep chips off them
+  const S={},taken=[[VN_G.tag[0],VN_G.tag[1],Math.max(8,cw*.8),Math.max(2.4,ch*.22)],[25,vnLabY(lh)+lh/2,46,lh],[75,vnLabY(lh)+lh/2,46,lh],[50,100+lh/2,60,lh]],st=cw<9?.4:.5;
   const free=(x,y,T)=>T.every(([a,b,w,h])=>Math.abs(x-a)>=(cw+w)/2||Math.abs(y-b)>=(ch+h)/2);
-  const pts={};for(let y=12;y<=100;y+=.5)for(let x=3;x<=97;x+=.5){const b=vnBitsAt(x,y);if(b)(pts[b]=pts[b]||[]).push([x,y,vnMargin(x,y)]);}
+  const pts={};for(let y=10;y<=101;y+=st)for(let x=2;x<=98;x+=st){const b=vnBitsAt(x,y);if(b)(pts[b]=pts[b]||[]).push([x,y,vnMargin(x,y)]);}
   const cx={1:-1,2:1,4:0,3:0,5:-1,6:1,7:0};
   // the chart is symmetric: right-side regions mirror the left ones
-  const CAP={7:3,3:3,5:3,1:6,4:6},MIR={5:6,1:2};
+  const CAP={7:9,3:9,5:9,1:18,4:18},MIR={5:6,1:2};
   [7,3,5,1,4].forEach(b=>{const all=pts[b]||[],e=(all.slice().sort((p,q)=>q[2]-p[2])[0]||[50,50]).slice(0,2);let best=[];
-    [2.4,1.8,1.2].forEach(mg=>{const P=all.filter(p=>p[2]>=mg&&p[0]-cw/2>=0&&p[0]+cw/2<=100);
+    [ch*.42,ch*.34,ch*.27].forEach(mg=>{const P=all.filter(p=>p[2]>=mg&&p[0]-cw/2>=0&&p[0]+cw/2<=100);
       const orders=[P.slice().sort((p,q)=>q[2]-p[2]||p[1]-q[1]||p[0]-q[0]),P.slice().sort((p,q)=>p[1]-q[1]||p[0]*cx[b]-q[0]*cx[b]||p[0]-q[0]),P.slice().sort((p,q)=>q[1]-p[1]||p[0]-q[0]),P.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1])];
       const sym=b===7||b===3||b===4;
       orders.forEach(O=>{const T=taken.slice(),got=[],put=(x,y)=>{got.push([x,y]);T.push([x,y,cw,ch]);};
@@ -162,10 +168,18 @@ const VN_SLOTS=(()=>{const S={},taken=[[VN_G.tag[0],VN_G.tag[1],12,3.2]],{cw,ch}
     best=best.slice(0,CAP[b]);best.forEach(([x,y])=>taken.push([x,y,cw,ch]));S[b]=best.sort((p,q)=>vnMargin(q[0],q[1])-vnMargin(p[0],p[1])||p[1]-q[1]||p[0]-q[0]);S[b].e=e;
     const m=MIR[b];if(m){S[m]=best.map(([x,y])=>[100-x,y]).filter(([x,y])=>free(x,y,taken));S[m].forEach(([x,y])=>taken.push([x,y,cw,ch]));S[m].e=[100-e[0],e[1]];}});
   // a spot for the "+N" pill (smaller than a chip) in every region
-  const pw=9,ph=6,freeP=(x,y)=>taken.every(([a,b,w,h])=>Math.abs(x-a)>=(pw+w)/2||Math.abs(y-b)>=(ph+h)/2);
+  const freeP=(x,y)=>taken.every(([a,b,w,h])=>Math.abs(x-a)>=(pw+w)/2||Math.abs(y-b)>=(ph+h)/2);
   // next to the region's last chip, so it reads as part of that region
-  [7,3,5,6,1,2,4].forEach(b=>{const l=S[b][S[b].length-1]||S[b].e,d=p=>Math.hypot(p[0]-l[0],p[1]-l[1]),P=(pts[b]||[]).filter(p=>p[2]>=2).sort((p,q)=>d(p)-d(q));const f=P.find(([x,y])=>freeP(x,y));if(f){S[b].m=[f[0],f[1]];taken.push([f[0],f[1],pw,ph]);}});
-  return S;})();
+  [7,3,5,6,1,2,4].forEach(b=>{const l=S[b][S[b].length-1]||S[b].e,d=p=>Math.hypot(p[0]-l[0],p[1]-l[1]),P=(pts[b]||[]).filter(p=>p[2]>=ph*.33).sort((p,q)=>d(p)-d(q));const f=P.find(([x,y])=>freeP(x,y));if(f){S[b].m=[f[0],f[1]];taken.push([f[0],f[1],pw,ph]);}});
+  return (VN_SLOTC[key]=S);}
+// chip size in px for a chart width (smaller chips on phones), and the slots that go with it
+function vnSize(W){const c=W<500?{w:52,h:47,ph:30,fs:10.5}:W<760?{w:62,h:55,ph:36,fs:11.5}:{w:70,h:62,ph:42,fs:12.5};
+  const lh=Math.min(40,Math.max(30,W*.065))/W*100;return Object.assign(c,{W,lh,S:vnSlots(c.w/W*100,c.h/W*100,30/W*100,20/W*100,lh)});}
+// how wide the chart can be: the panel's width (phones bleed to the edges); on computers no taller than the window
+let VN_W=0;
+function vnWidth(){const el=document.querySelector(".vn"),cs=el&&getComputedStyle(el),phone=innerWidth<600;
+  let w=el?el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight):Math.min(innerWidth,1200)-40;if(phone)w+=16;
+  if(!phone)w=Math.min(w,(innerHeight-24)/1.12);return Math.max(280,Math.min(1000,Math.round(w/10)*10));}
 const VN_RN={1:"A",2:"B",4:"C",3:"AB",5:"AC",6:"BC",7:"ABC"};
 const vnShort=n=>{const l=typeof dashLast==="function"?dashLast(n):n.split(" ").pop();if(l.length<=10)return l;const f=n.split(" ")[0];return f.length<=10?f:l.slice(0,9)+".";};
 const vnIni=n=>n.replace(/[^A-Za-z ]/g,"").split(/\s+/).filter(w=>!/^(Jr|Sr|II|III|IV)$/.test(w)).map(w=>w[0]).join("").slice(0,2).toUpperCase();
@@ -173,17 +187,17 @@ function vnShotUrl(n){if(n==="Kobe Bryant"||VN_LEG.some(x=>x[0]===n)){const x=VN
   return typeof arpShot==="function"?arpShot(n):"";}
 function vnFace(n,t,big){const sh=vnShotUrl(n);return `<span class="vn-ph${big?" big":""}" style="--tc:${vnCol(t)}"><i>${esc(vnIni(n))}</i>${sh?`<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(sh)}">`:""}</span>`;}
 // the chart: circles, chips (photo + short name), "+N" and the empty-region text
-function vnChart(V){const g=VN_G,col=["#f97316","#3b82f6","#22c55e"],cs=[g.A,g.B,g.C];
+function vnChart(V){requestAnimationFrame(()=>{if(typeof vnFit==="function")vnFit();});const Z=vnSize(VN_W=vnWidth()),SL=Z.S;V.SL=SL;const g=VN_G,col=["#f97316","#3b82f6","#22c55e"],cs=[g.A,g.B,g.C];
   const svg=`<svg class="vn-svg" viewBox="0 0 100 112" preserveAspectRatio="none" aria-hidden="true">${cs.map((c,i)=>`<circle cx="${c[0]}" cy="${c[1]}" r="${g.r}" fill="${col[i]}" fill-opacity=".13" stroke="${col[i]}" stroke-width=".5"/>`).join("")}</svg>`;
-  const lab=[[2,1.5,"l"],[52,1.5,"r"],[20,103.5,"c"]].map(([x,y,cl],i)=>`<button class="vn-cl vn-cl${cl}" data-vn="reg:${1<<i}" style="left:${x}%;top:${y/1.12}%;--c:${col[i]}"><b>${esc(V.names[i])}</b>${V.cuts&&V.cuts[i]?`<small>${esc(V.cuts[i])}</small>`:""}</button>`).join("");
+  const ly=vnLabY(Z.lh),lab=[[2,ly,"l"],[52,ly,"r"],[20,100,"c"]].map(([x,y,cl],i)=>`<button class="vn-cl vn-cl${cl}" data-vn="reg:${1<<i}" style="left:${x}%;top:${y/1.12}%;--c:${col[i]}"><b>${esc(V.names[i])}</b>${V.cuts&&V.cuts[i]?`<small>${esc(V.cuts[i])}</small>`:""}</button>`).join("");
   let chips="";const pos=(x,y)=>`left:${x}%;top:${y/1.12}%`;
-  for(let b=1;b<8;b++){const L=V.R[b]||[],S=VN_SLOTS[b];
+  for(let b=1;b<8;b++){const L=V.R[b]||[],S=SL[b];
     if(!L.length){const t=(V.empty&&V.empty[b])||"No one",[x,y]=S.e;chips+=`<button class="vn-none${t.length>14?" long":""}" data-vn="reg:${b}" style="${pos(x,y)}">${esc(t)}</button>`;continue;}
     const cap=S.length,show=L.length>cap?(S.m?cap:cap-1):L.length;
     L.slice(0,show).forEach((r,i)=>{const [x,y]=S[i],rg=V.ring?V.ring(r):"";chips+=`<button class="vn-chip${rg?" "+rg:""}" data-vn="p:${esc(r.n)}" style="${pos(x,y)}" title="${esc(r.n)}">${vnFace(r.n,r.t)}<span class="vn-nm">${esc(vnShort(r.n))}</span></button>`;});
     if(L.length>cap){const [x,y]=S.m||S[cap-1];chips+=`<button class="vn-more" data-vn="reg:${b}" style="${pos(x,y)}" aria-label="${L.length-show} more">+${L.length-show}</button>`;}}
   const all=(V.R[7]||[]).length?`<span class="vn-all" style="${pos(VN_G.tag[0],VN_G.tag[1])}">All 3</span>`:"";
-  return `<div class="vn-box" data-vn-box>${svg}${all}${lab}${chips}${V.tag?`<span class="vn-tag">cherrypicked</span>`:""}</div>`;}
+  return `<div class="vn-box" data-vn-box data-w="${Z.W}" style="width:${Z.W}px;--cw:${(Z.w/Z.W*100).toFixed(2)}%;--ph:${Z.ph}px;--fs:${Z.fs}px">${svg}${all}${lab}${chips}${V.tag?`<span class="vn-tag">cherrypicked</span>`:""}</div>`;}
 
 // ---------------------------------------------------------------- what the screen shows
 function vnPool(all){const me=myTeamNum()||(TEAMS[cur]?cur:0),k=VN.pool;
@@ -212,7 +226,7 @@ function vnPoolCtl(){const ids=L.teams.map(t=>tnum(t.id)).filter(T=>TEAMS[T]),me
     <label>Min games <input type="number" inputmode="numeric" min="1" max="82" data-vni="minG" value="${VN.minG}"></label></div>`;}
 function vnRealView(pool,base){const S=VN.real;
   const X=vnReal(pool,base,S.c);VN_LAST={kind:"real",pool,X,R:X.R,title:S.title,names:S.c.map(c=>c.name),cuts:S.c.map(vnCutTxt)};
-  const chart=vnChart({names:VN_LAST.names,cuts:VN_LAST.cuts,R:X.R,ring:vnRing});
+  const CV={names:VN_LAST.names,cuts:VN_LAST.cuts,R:X.R,ring:vnRing},chart=vnChart(CV);VN_LAST.SL=CV.SL;
   const two=VN.pool==="two"?`<p class="vn-key"><i class="ta"></i>${esc(TEAMS[VN.ta||myTeamNum()||cur]?.name||"")} <i class="tb"></i>${esc(TEAMS[VN.tb]?.name||"")}</p>`:myTeamNum()?`<p class="vn-key"><i class="mine"></i>Your players</p>`:"";
   const usesH=S.c.some(c=>c.s.some(k=>k==="to"||k==="ato"||k==="pm"));
   const note=`<p class="anote">Season per-game stats from the app's box scores. Each circle ranks the players shown on its stats; with more than one stat, their z-scores are added. z-scores are measured against all ${base.length} rostered players with ${VN.minG}+ games, even when fewer players are shown. FG%, FT% and TS% count by attempts: TS% is points above average efficiency (PTS − 2 × average TS% × (FGA + 0.44 × FTA), average TS% ${(X.cx.ts*100).toFixed(1)}%). TO counts against a player. ${usesH?"TO, AST/TO and +/- come from the box-score history and fill in once it loads. ":""}Not included: on/off numbers (how the team does with him off the court), which no free feed has.</p>`;
@@ -269,7 +283,7 @@ function vnParView(all,pool0){const P=VN.par,list=all.slice().sort((a,b)=>a.n<b.
     <label class="vn-row">Caption <input type="text" maxlength="100" data-vni="tx:cap" value="${esc(cap)}"></label>
     <small class="muted">Only the words change. Who lands in each circle always comes from the real numbers.</small></details>`;
   return `${tabs}${dl}${ctl}<div class="vn-hd"><h2 class="vn-title">${esc(title)}</h2><p class="muted vn-sub">${esc(sub)} · ${esc(vnDate())}</p></div>
-    ${vnChart({names,cuts,R,empty,tag:1,ring:vnRing})}<p class="vn-cap">${esc(cap)}</p>
+    ${(()=>{const CV={names,cuts,R,empty,tag:1,ring:vnRing},h=vnChart(CV);VN_LAST.SL=CV.SL;return h;})()}<p class="vn-cap">${esc(cap)}</p>
     <div class="vn-acts"><button class="btn sm ghost" data-vn="share">Share</button><button class="btn sm ghost" data-vn="reset">Reset</button></div>${ed}${vnPoolCtl()}<p class="anote">${esc(note||"")}</p>`;}
 
 // ---------------------------------------------------------------- tap a player / a region
@@ -299,13 +313,14 @@ async function vnShare(){const X=VN_LAST;if(!X)return;const W=1080,S0=(W-120)/10
   [VN_G.A,VN_G.B,VN_G.C].forEach((c,i)=>{g.beginPath();g.arc(px(c[0]),py(c[1]),VN_G.r*S,0,7);g.fillStyle=col[i]+"22";g.fill();g.lineWidth=4;g.strokeStyle=col[i];g.stroke();});
   const imgs=new Map(),load=n=>new Promise(res=>{const u=vnShotUrl(n);if(!u)return res(null);const im=new Image();im.crossOrigin="anonymous";im.referrerPolicy="no-referrer";
     const t=setTimeout(()=>res(null),2500);im.onload=()=>{clearTimeout(t);res(im);};im.onerror=()=>{clearTimeout(t);res(null);};im.src=u;});
-  const shown=[];for(let b=1;b<8;b++){const L=X.R[b]||[],cap=VN_SLOTS[b].length;L.slice(0,L.length>cap?(VN_SLOTS[b].m?cap:cap-1):L.length).forEach((r,i)=>shown.push([r,VN_SLOTS[b][i]]));}
+  const shown=[];for(let b=1;b<8;b++){const SL=VN_LAST.SL||vnSize(500).S,L=X.R[b]||[],cap=SL[b].length;L.slice(0,L.length>cap?(SL[b].m?cap:cap-1):L.length).forEach((r,i)=>shown.push([r,SL[b][i]]));}
   await Promise.all(shown.map(async([r])=>imgs.set(r.n,await load(r.n))));
-  const draw=photos=>{shown.forEach(([r,[x,y]])=>{const cx=px(x),cy=py(y-2),rad=32;g.save();g.beginPath();g.arc(cx,cy,rad,0,7);g.fillStyle=vnCol(r.t);g.fill();
-      const im=photos&&imgs.get(r.n);if(im){g.clip();g.drawImage(im,cx-rad*1.37,cy-rad,rad*2.74,rad*2);}else{g.fillStyle="#fff";g.font=`800 24px ${F}`;g.textAlign="center";g.fillText(vnIni(r.n),cx,cy+8);}
+  const SLc=VN_LAST.SL||vnSize(500).S,cwU=VN_W?(VN_W<500?52:VN_W<760?62:70)/VN_W*100:10.4,rad=Math.max(18,Math.min(34,cwU*S*.3)),fz=Math.round(rad*.68);
+  const draw=photos=>{shown.forEach(([r,[x,y]])=>{const cx=px(x),cy=py(y)-rad*.35;g.save();g.beginPath();g.arc(cx,cy,rad,0,7);g.fillStyle=vnCol(r.t);g.fill();
+      const im=photos&&imgs.get(r.n);if(im){g.clip();g.drawImage(im,cx-rad*1.37,cy-rad,rad*2.74,rad*2);}else{g.fillStyle="#fff";g.font=`800 ${fz}px ${F}`;g.textAlign="center";g.fillText(vnIni(r.n),cx,cy+fz*.36);}
       g.restore();const rg=vnRing(r);if(rg){g.beginPath();g.arc(cx,cy,rad+3,0,7);g.lineWidth=6;g.strokeStyle=rg==="tb"?"#ef4444":rg==="ta"?"#6366f1":"#facc15";g.stroke();}
-      g.fillStyle=ink;g.font=`700 22px ${F}`;g.textAlign="center";g.fillText(vnShort(r.n),cx,cy+rad+26,S*VN_G.cw);g.textAlign="left";});
-    for(let b=1;b<8;b++){const L=X.R[b]||[],S2=VN_SLOTS[b];g.textAlign="center";
+      g.fillStyle=ink;g.font=`700 ${fz}px ${F}`;g.textAlign="center";g.fillText(vnShort(r.n),cx,cy+rad+fz+2,S*cwU);g.textAlign="left";});
+    for(let b=1;b<8;b++){const L=X.R[b]||[],S2=SLc[b];g.textAlign="center";
       if(!L.length){g.fillStyle=mut;g.font=`italic 500 20px ${F}`;const t=(X.empty&&X.empty[b])||"No one",[x,y]=S2.e;vnWrap(g,t,px(x),py(y),S*22,24);}
       else if(L.length>S2.length){const [x,y]=S2.m||S2[S2.length-1];g.fillStyle=mut;g.font=`800 30px ${F}`;g.fillText(`+${L.length-(S2.m?S2.length:S2.length-1)}`,px(x),py(y)+10);}g.textAlign="left";}
     if((X.R[7]||[]).length){g.fillStyle=mut;g.font=`800 18px ${F}`;g.textAlign="center";g.fillText("ALL 3",px(VN_G.tag[0]),py(VN_G.tag[1])+6);g.textAlign="left";}};
@@ -364,23 +379,23 @@ document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&
 {const s=document.createElement("style");s.textContent=`
 .vn .vn-mode{margin:0 0 10px}.vn .vn-ptabs{margin:0 0 8px;flex-wrap:wrap}
 .vn-hd{margin:2px 0 4px}.vn-title{margin:0;font-size:1.25rem;line-height:1.2}.vn-sub{margin:2px 0 0;font-size:.78rem}
-.vn-box{position:relative;width:100%;max-width:560px;margin:6px auto 4px;aspect-ratio:100/112;container-type:inline-size;touch-action:manipulation;cursor:pointer}
+.vn-box{position:relative;max-width:calc(100% + 16px);margin:6px auto 4px;aspect-ratio:100/112;container-type:inline-size;touch-action:manipulation;cursor:pointer}
 .vn-svg{position:absolute;inset:0;width:100%;height:100%}
 .vn-chip,.vn-more,.vn-none,.vn-cl,.vn-all{position:absolute;transform:translate(-50%,-50%);font:inherit;color:var(--ink);background:none;border:0;padding:0;margin:0}
-.vn-chip{width:15.5%;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
-.vn-ph{position:relative;display:inline-grid;place-items:center;width:9.6cqw;height:9.6cqw;min-width:30px;min-height:30px;max-width:54px;max-height:54px;border-radius:50%;background:var(--tc,#64748b);overflow:hidden;box-shadow:0 0 0 1.5px var(--surface,#fff)}
+.vn-chip{width:var(--cw,15%);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.vn-ph{position:relative;display:inline-grid;place-items:center;width:var(--ph,34px);height:var(--ph,34px);flex:none;border-radius:50%;background:var(--tc,#64748b);overflow:hidden;box-shadow:0 0 0 1.5px var(--surface,#fff)}
 .vn-ph.big{width:56px;height:56px;max-width:none;max-height:none}
-.vn-ph>i{font-style:normal;font-weight:800;color:#fff;font-size:max(11px,2.6cqw)}.vn-ph.big>i{font-size:18px}
+.vn-ph>i{font-style:normal;font-weight:800;color:#fff;font-size:calc(var(--ph,34px)*.36)}.vn-ph.big>i{font-size:18px}
 .vn-ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;background:var(--tc,#64748b)}
 .vn-chip.mine .vn-ph{box-shadow:0 0 0 2px var(--surface,#fff),0 0 0 4.5px #facc15}
 .vn-chip.ta .vn-ph{box-shadow:0 0 0 2px var(--surface,#fff),0 0 0 4.5px #6366f1}.vn-chip.tb .vn-ph{box-shadow:0 0 0 2px var(--surface,#fff),0 0 0 4.5px #ef4444}
-.vn-nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(10.5px,2.5cqw);font-weight:700;line-height:1.15}
-.vn-more{width:8.6cqw;height:5.6cqw;min-width:28px;line-height:1;display:grid;place-items:center;border-radius:99px;font-weight:800;font-size:max(10.5px,2.5cqw);background:color-mix(in srgb,var(--ink) 10%,transparent);cursor:pointer}
-.vn-none{font-style:italic;color:var(--muted);font-size:max(10px,2.3cqw);max-width:20%;line-height:1.2;text-align:center;cursor:pointer}.vn-none.long{max-width:21%;font-size:max(9.5px,2.1cqw)}
-.vn-all{font-size:max(9px,2cqw);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.vn-nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs,11px);font-weight:700;line-height:1.15}
+.vn-more{width:30px;height:20px;line-height:1;display:grid;place-items:center;border-radius:99px;font-weight:800;font-size:11px;background:color-mix(in srgb,var(--ink) 10%,transparent);cursor:pointer}
+.vn-none{font-style:italic;color:var(--muted);font-size:clamp(10px,2.3cqw,13px);max-width:20%;line-height:1.2;text-align:center;cursor:pointer}.vn-none.long{max-width:21%;font-size:clamp(9.5px,2.1cqw,12px)}
+.vn-all{font-size:clamp(9px,2cqw,12px);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none}
 .vn-cl{transform:none;width:46%;text-align:left;display:flex;flex-direction:column;line-height:1.2;cursor:pointer}.vn-clr{text-align:right;align-items:flex-end}.vn-clc{width:60%;align-items:center;text-align:center}
-.vn-cl b{font-size:max(12px,3cqw);color:var(--c)}.vn-cl small{font-size:max(10.5px,2.4cqw);color:var(--muted)}
-.vn-tag{position:absolute;right:0;bottom:0;font-style:italic;font-weight:800;font-size:max(11px,2.6cqw);color:var(--muted);opacity:.85;letter-spacing:.02em}
+.vn-cl b{font-size:clamp(12px,3cqw,17px);color:var(--c)}.vn-cl small{font-size:clamp(10.5px,2.4cqw,13px);color:var(--muted)}
+.vn-tag{position:absolute;right:0;bottom:0;font-style:italic;font-weight:800;font-size:clamp(11px,2.6cqw,15px);color:var(--muted);opacity:.85;letter-spacing:.02em}
 .vn-key{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin:2px 0}.vn-key i{width:12px;height:12px;border-radius:50%;display:inline-block;border:3px solid #facc15}.vn-key i.ta{border-color:#6366f1}.vn-key i.tb{border-color:#ef4444;margin-left:8px}
 .vn-acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.vn-acts .btn{min-height:40px}
 .vn-cap{text-align:center;font-weight:800;font-size:1.02rem;margin:4px 0 6px}
@@ -397,4 +412,9 @@ document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&
 .vn-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.vn-g div{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:10px;padding:8px;text-align:center}.vn-g b{display:block;font-size:1.05rem}.vn-g small{font-size:.7rem;color:var(--muted)}
 .vn-rk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.82rem}.vn-rk li{display:flex;justify-content:space-between;gap:8px;align-items:center}.vn-rk li i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}.vn-rk .ok{color:var(--win)}
 .vn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.vn-li{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}.vn-li span{display:flex;flex-direction:column}.vn-li small{font-size:.74rem}
+@media (max-width:599px){.vn-box{margin-left:-8px;margin-right:-8px}}
 `;document.head.appendChild(s);}
+// redraw when the chart's room changes size (rotating a phone, resizing a window, opening the Duo)
+// (also right after a draw: the first one guesses the width before the panel exists)
+const vnFit=()=>{if(nav==="analytics"&&SUB.analytics==="venn"&&document.querySelector(".vn-box")&&Math.abs(vnWidth()-VN_W)>=20)renderRosters();};
+{let t=0;addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(vnFit,250);});}
