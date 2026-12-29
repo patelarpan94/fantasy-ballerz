@@ -11,6 +11,27 @@ const fmtTime=m=>m==null?"TBD":`${((Math.floor(m/60)+11)%12)+1}${m%60?":"+String
 const healthy=p=>p.s!=null&&p.s!==13&&p.st!=="OUT";
 // BUG-394: in a later matchup the best lineup (a_core bestFitLineup) already sits OUT players until their return date, so only IR is left out
 const healthyWk=p=>healthy(p)||(p.s!=null&&p.s!==13&&DAYS.length>0&&DAYS[0]>TODAY&&DAYS[0]>luWkEnd());
+// BUG-414 (Arp 2026-12-29): how likely a day-to-day player is to play on day sp. Projections used to count a questionable star as a
+// sure thing. The words in ESPN's injury note set the chance for his next game (probable 90%, questionable 50%, doubtful 20%);
+// with no such word it's 60%, or 25% before ESPN's expected return date. Later games close 60% of the gap to 100%.
+// These are rule-of-thumb numbers, not measured ones. OUT and healthy players are handled where they always were.
+const QP_WORDS=[[/won.t play|will not play|ruled out|has been out|is out for|inactive for/i,.05,"ruled out"],[/doubtful/i,.2,"doubtful"],[/probable/i,.9,"probable"],[/will play|available to play|is available|cleared to play|off the injury report/i,.97,"expected to play"],[/questionable|game-time decision/i,.5,"questionable"]];
+function playInfo(n,sp){
+  if(INJ[n]!=="DAY_TO_DAY"||sp<TODAY||sp>TODAY+6)return {p:1,w:""};
+  const D=DIR[n],ij=(typeof NBA!=="undefined"&&NBA&&NBA.injd||{})[n]||{};if(!D||!D.t)return {p:1,w:""};
+  // his game today is on: a stat line means he's playing; well into it with none means he isn't
+  if(sp===TODAY&&typeof LIVE!=="undefined"&&LIVE&&LIVE.day===TODAY&&LIVE.g&&LIVE.g[D.t]&&LIVE.g[D.t].s==="in"){
+    const T=ownerNow(n),q=T&&TEAMS[T]?TEAMS[T].P.find(x=>x.n===n):null;
+    if(q&&q.d&&q.d[TODAY])return {p:1,w:""};if(q&&liveLeft(D.t,sp)<.75)return {p:.05,w:"not in the game"};}
+  let first=TODAY;while(first<TODAY+7&&!gameOn(D.t,first))first++;
+  // a note about another day's game ("ruled out for Sunday's game") says nothing about his next one
+  const dn=String(ij.c||"").match(/\b(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day/g),same=!dn||(first<TODAY+7&&dn.some(x=>x.slice(0,3)===dow(first)));
+  const fresh=same&&(!ij.at||Date.now()-ij.at<48*36e5),W=fresh?QP_WORDS.find(x=>x[0].test(ij.c||"")):null;
+  const rt=ij.r?new Date(ij.r+"T12:00:00"):null,early=d=>!!rt&&rt>=dateOf(d+1),past=!!rt&&rt<dateOf(TODAY);
+  const base=W?W[1]:early(first)?.25:past?.85:.6;
+  if(sp<=first)return {p:base,w:W?W[2]:"day-to-day"};
+  return early(sp)?{p:.25,w:"day-to-day"}:{p:1-(1-base)*.4,w:"day-to-day"};}
+const playP=(n,sp)=>playInfo(n,sp).p;
 const slotOn=(p,sp)=>p.sl&&sp in p.sl?p.sl[sp]:p.s;
 const startedOn=(p,sp)=>{const s=slotOn(p,sp);return s!=null&&s<12;};
 const viewDay=()=>selDay??(TODAY<wk[1]?wk[1]:TODAY>wk[2]?wk[2]:TODAY);

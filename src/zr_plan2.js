@@ -34,25 +34,29 @@ function dPlanBuild2(T,o){const opp=dOpp(T);if(!opp)return null;
   const usedDay=mode==="day"&&lim?plUsedDay(T,TODAY):0;let cap=mode==="day"&&lim?Math.max(0,lim*days.length-usedDay):Math.max(0,(lim?addLimitFor(TODAY):PL_MAX)-usedWk);cap=Math.max(0,Math.min(cap,PL_MAX));
   const budget=o.n?Math.min(o.n,cap):cap,perDay=mode==="day"&&lim?lim:99;
   let W=CATS.map(()=>1);
-  const score2=tot=>CATS.reduce((s,c,i)=>s+W[i]*dLogit(val(tot,c),val(B,c),c),0);
+  // BUG-415 (Arp 2026-12-29): moves are chosen with the same category chances as the matchup card (wpCat, BUG-350). The search used the
+  // older curve and only the results were shown with the newer one, so the first move could be the wrong one in close categories
+  const opS={now:score(opp),fin:B},cP=(tot,c)=>typeof wpCat==="function"?wpCat({now,fin:tot},opS,c):dLogit(val(tot,c),val(B,c),c);
+  const cAll=tot=>CATS.map(c=>cP(tot,c)),sum=a=>a.reduce((s,v)=>s+v,0);
   const zOfP=p=>{const r=recentPG(p.n,14),pj=pgLine(p.pj);return pj?zOf(pj):r?zOf(r.pg):-5;};
   const regs=dNowP(T).map(p=>({n:p.n,t:p.t,el:(p.el&&p.el.length?p.el:(DIR[p.n]&&DIR[p.n].el)||[11]),pj:pjOf(p),z:zOfP(p),ir:slotOn(p,TODAY)===13,out:p.st==="OUT",on0:startedOn(p,TODAY),minD:plMinDrop(T,p.n)}));
   const act=regs.filter(x=>!x.ir);
   const fits=(el,slot)=>slot===11||el.includes(slot);
-  const MEMO=new Map();const dayLine=(sp,xs)=>{const mk=sp+"|"+xs.map(x=>x.n).sort().join(",");const hit=MEMO.get(mk);if(hit)return hit;const owner=new Array(LINEUP.length).fill(null),tot=new Array(K).fill(0);
+  const MEMO=new Map();const dayLine=(sp,xs,fo)=>{const mk=sp+"|"+(fo?fo.n+fo.f:"")+"|"+xs.map(x=>x.n).sort().join(",");const hit=MEMO.get(mk);if(hit)return hit;const owner=new Array(LINEUP.length).fill(null),tot=new Array(K).fill(0);
     const tryA=(x,seen)=>{for(let j=0;j<LINEUP.length;j++){if(seen[j]||!fits(x.el,LINEUP[j]))continue;seen[j]=1;if(owner[j]==null||tryA(owner[j],seen)){owner[j]=x;return true;}}return false;};
     // BUG-351: a player whose game today has started stays in his spot (counted first) and adds only the part of the game left
     const lk=x=>sp===TODAY&&x.on0&&locked({t:x.t},sp)?1:0;
-    xs.slice().sort((a,b)=>(lk(b)-lk(a))||b.z-a.z).forEach(x=>{if(tryA(x,[])&&x.pj){const f=lk(x)?liveLeft(x.t,sp):1;x.pj.forEach((v,i)=>tot[i]+=(+v||0)*f);}});
+    xs.slice().sort((a,b)=>(lk(b)-lk(a))||b.z-a.z).forEach(x=>{if(tryA(x,[])&&x.pj){const f=(lk(x)?liveLeft(x.t,sp):1)*(fo&&fo.n===x.n?fo.f:playP(x.n,sp));x.pj.forEach((v,i)=>tot[i]+=(+v||0)*f);}});
     const out={tot,used:new Set(owner.filter(Boolean).map(x=>x.n)),free:owner.filter(v=>v==null).length};MEMO.set(mk,out);return out;};
   const plays=(x,sp)=>!x.out&&gameOn(x.t,sp)&&(sp>TODAY||!locked({t:x.t},sp)||(x.on0&&upcoming(x.t,sp)));
-  const evalPlan=pl=>{const tot=now.slice(),use={};
-    days.forEach(sp=>{const xs=act.filter(r=>!(pl.drops[r.n]!=null&&sp>=pl.drops[r.n])&&plays(r,sp));
+  // fo {n,d,f}: what if player n sits (f 0) or plays (f 1) on day d
+  const evalPlan=(pl,fo)=>{const tot=now.slice(),use={};
+    days.forEach(sp=>{const xs=act.filter(r=>!(pl.drops[r.n]!=null&&sp>=pl.drops[r.n])&&plays(r,sp)&&!(fo&&fo.d===sp&&fo.n===r.n&&!fo.f));
       pl.adds.forEach(a=>{if(sp>=a.from&&sp<=a.to&&plays(a.x,sp))xs.push(a.x);});
-      const r=dayLine(sp,xs);r.tot.forEach((v,i)=>tot[i]+=v);use[sp]={used:r.used,free:r.free,on:new Set(xs.map(x=>x.n))};});
-    return {tot,exp:dExpCats(tot,B),s:score2(tot),use};};
+      const r=dayLine(sp,xs,fo&&fo.d===sp?fo:null);r.tot.forEach((v,i)=>tot[i]+=v);use[sp]={used:r.used,free:r.free,on:new Set(xs.map(x=>x.n))};});
+    const pc=cAll(tot);return {tot,pc,exp:sum(pc),s:pc.reduce((s,v,i)=>s+W[i]*v,0),use};};
   // best path: from where each category stands with no moves, target the ones in reach and punt the lost ones (Arp 2026-11-05: automatic, still adjustable)
-  const bp0=evalPlan({drops:{},adds:[]}).tot,p0=CATS.map(c=>dLogit(val(bp0,c),val(B,c),c));
+  const p0=evalPlan({drops:{},adds:[]}).pc;
   const autoC=CATS.map((c,i)=>p0[i]<=(c[1]==="pct"?.12:.06)?"p":p0[i]<.85?"t":"n");
   const strat=CATS.map((c,i)=>({c,p:p0[i],auto:autoC[i],eff:o.c[c[0]]||autoC[i],own:!!o.c[c[0]]}));
   W=strat.map(x=>x.eff==="p"?0:x.eff==="t"?1.5:1);
@@ -114,14 +118,12 @@ function dPlanBuild2(T,o){const opp=dOpp(T);if(!opp)return null;
     const drops={...plan.drops};if(!prev&&!next&&!String(a.spot).startsWith("open"))delete drops[a.spot];return evalPlan({drops,adds});};
   const moves=plan.adds.map(a=>{const g=days.filter(sp=>sp>=a.from&&sp<=a.to&&cur.use[sp].used.has(a.x.n));
     const prev=plan.adds.find(b=>b!==a&&b.spot===a.spot&&b.to===a.from-1),drop=prev?prev.x.n:String(a.spot).startsWith("open")?null:a.spot;
-    let wo=null;try{wo=without(a);}catch(e){}const dc=wo?CATS.map(c=>({c,d:dLogit(val(cur.tot,c),val(B,c),c)-dLogit(val(wo.tot,c),val(B,c),c)})).filter(x=>x.d>=.04).sort((x,y)=>y.d-x.d):[];
+    let wo=null;try{wo=without(a);}catch(e){}const dc=wo?CATS.map(c=>({c,d:cur.pc[CATS.indexOf(c)]-wo.pc[CATS.indexOf(c)]})).filter(x=>x.d>=.04).sort((x,y)=>y.d-x.d):[];
     // BUG-337 (Arp 2026-11-10): the earliest day the move costs nothing: the player you drop doesn't start again before the pickup's first game
     let early=null;if(!a.x.w){let e=TODAY+plLag();if(drop){const ls=days.filter(sp=>sp<a.from&&cur.use[sp].used.has(drop)).pop();if(ls!=null)e=Math.max(e,ls+1);
       if(prev)e=Math.max(e,prev.from+1);const rg=regs.find(x=>x.n===drop);if(rg&&rg.minD)e=Math.max(e,rg.minD);}if(e<a.from)early=e;}
     return {a,x:a.x,from:a.from,to:a.to,games:g,drop,worth:wo?cur.exp-wo.exp:null,dc,early};}).filter(m=>m.games.length).sort((a,b)=>a.from-b.from||b.games.length-a.games.length);
-  // BUG-351: category chances shown use the same model as the matchup card (wpCat, BUG-350)
-  const cP=(tot,c)=>typeof wpCat==="function"?wpCat({now,fin:tot},{now:score(opp),fin:B},c):dLogit(val(tot,c),val(B,c),c);
-  const pB=CATS.map(c=>cP(b0.tot,c)),pA=CATS.map(c=>cP(cur.tot,c));
+  const pB=b0.pc,pA=cur.pc;
   const wp=tot=>{try{return winProb({now,fin:tot,done:false},{now:score(opp),fin:B,done:false});}catch(e){return null;}};
   // BUG-338 (Arp 2026-11-10: "build this information in so the manager can make the call"): for each move, the best other free agents
   // for the same spot and days, scored the same way (the rest of the plan unchanged), with the categories each one helps vs the pick
@@ -133,10 +135,24 @@ function dPlanBuild2(T,o){const opp=dOpp(T);if(!opp)return null;
       const fs=Math.min(f,a.from),dr=!pv&&plan.drops[a.spot]!=null&&fs<a.from?{...plan.drops,[a.spot]:fs}:plan.drops;
       const np={drops:dr,adds:plan.adds.map(b=>b===a?{...a,x:y,from:f}:pv&&b===pv&&f<a.from?{...b,to:f-1}:b)};if(!posOk(np))continue;
       const r=evalPlan(np),g=days.filter(sp=>sp>=f&&sp<=a.to&&r.use[sp].used.has(y.n));if(!g.length)continue;
-      const dc=CATS.map((c,i)=>({c,d:dLogit(val(r.tot,c),val(B,c),c)-pA[i]})).filter(x=>Math.abs(x.d)>=.03).sort((p,q)=>q.d-p.d);
+      const dc=CATS.map((c,i)=>({c,d:r.pc[i]-pA[i]})).filter(x=>Math.abs(x.d)>=.03).sort((p,q)=>q.d-p.d);
       alts.push({x:y,from:f,games:g,d:r.exp-cur.exp,w:wp(r.tot),dc});}
     m.alts=alts.sort((p,q)=>q.d-p.d).slice(0,4);m.w=wp(cur.tot);});
-  return {B,opp,days,budget,cap,lim,mode,moves,b0,cur,pB,pA,strat,dl,dAuto,kept:dropC.filter(p=>p.rp&&!plan.drops[p.n]).map(p=>p.n),w0:wp(b0.tot),w1:wp(cur.tot),gain:cur.exp-b0.exp,games:moves.reduce((s,m)=>s+m.games.length,0),regs,plan,o,soft,
+  // BUG-414: a starter who might sit his next game, and what to do if he does: who comes off the bench, or the best free agent to add
+  const risk=[];act.forEach(x=>{const d=days.find(sp=>plays(x,sp));if(d==null)return;const q=playInfo(x.n,d);if(q.p>=.85||(plan.drops[x.n]!=null&&d>=plan.drops[x.n])||!cur.use[d].used.has(x.n))return;
+    const sit=evalPlan(plan,{n:x.n,d,f:0}),pl1=evalPlan(plan,{n:x.n,d,f:1}),cover=[...sit.use[d].used].filter(n=>!cur.use[d].used.has(n));let add=null,alt=null;
+    if(!cover.length&&plan.adds.length<cap&&d>=TODAY+plLag()&&plan.adds.filter(a=>a.from===d).length<perDay-(d===TODAY?usedDay:0)){
+      const openUsed=plan.adds.filter(a=>String(a.spot).startsWith("open")).length;let bs=.03;
+      const spots=[...(openN>openUsed?[null]:[]),...dropC.filter(p=>p.n!==x.n&&plan.drops[p.n]==null&&(p.minD||0)<=d)];
+      for(const y of fa){if(inPlan.has(y.n)||(y.w&&y.wd>d)||!plays(y,d)||playP(y.n,d)<.85)continue;
+        for(const p of spots){if(p&&p.zs>=zs(y.n))continue;const np={drops:p?{...plan.drops,[p.n]:d}:plan.drops,adds:[...plan.adds,{x:y,from:d,to:end,spot:p?p.n:"open"+(openN-openUsed)}]};if(!posOk(np))continue;
+          const g=evalPlan(np,{n:x.n,d,f:0}).s-sit.s;if(g>Math.max(bs,p?dropBar(p,d):0)){bs=g;add={x:y,drop:p?p.n:null,g};}}}}
+    // nobody on the drop list fits: still name the best free agent with a game that day, the drop is the manager's call
+    if(!cover.length&&!add&&plan.adds.length<cap&&d>=TODAY+plLag()){let bs=.03;for(const y of fa){if(inPlan.has(y.n)||(y.w&&y.wd>d)||!plays(y,d)||playP(y.n,d)<.85)continue;
+      const g=evalPlan({drops:plan.drops,adds:[...plan.adds,{x:y,from:d,to:d,spot:"alt"}]},{n:x.n,d,f:0}).s-sit.s;if(g>bs){bs=g;alt={x:y,g};}}}
+    risk.push({n:x.n,t:x.t,d,p:q.p,w:q.w,cost:Math.max(0,pl1.exp-sit.exp),cover,add,alt});});
+  risk.sort((a,b)=>a.d-b.d||b.cost-a.cost);
+  return {risk,B,opp,days,budget,cap,lim,mode,moves,b0,cur,pB,pA,strat,dl,dAuto,kept:dropC.filter(p=>p.rp&&!plan.drops[p.n]).map(p=>p.n),w0:wp(b0.tot),w1:wp(cur.tot),gain:cur.exp-b0.exp,games:moves.reduce((s,m)=>s+m.games.length,0),regs,plan,o,soft,
     // best free agents with games left, shown when no move helps at all
     top:fa.map(x=>({x,g:days.filter(sp=>sp>=Math.max(TODAY+plLag(),x.w?x.wd:0)&&plays(x,sp)).length})).filter(q=>q.g).slice(0,4)};}
 // BUG-336 (Arp 2026-11-10): a player on waivers can't be added, only claimed. The claim clears at ESPN's 3 AM ET run
@@ -174,7 +190,7 @@ DW.pl.view=function(w,T){const r=dPlan(T);if(r===undefined)return `<div class="p
     <p class="pl-sum">${r.moves.length?`<b>${r.moves.length} pickup${r.moves.length>1?"s":""}, ${r.games} extra game${r.games>1?"s":""}</b> · expected categories won vs ${esc(on)} out of ${CATS.length}`:`Expected categories won vs ${esc(on)} out of ${CATS.length}`}</p></div>`;
   const headW=head;
   // 2.98 (BUG-399) folded the settings away; BUG-411 shows them open again. Only the how-it-works notes and who plays when fold
-  const how=`<details class="pl-how"><summary>ⓘ How the planner works</summary><p class="dsm muted">A free agent plays the same day if you add him before the first tip-off. A player on waivers only counts from the day his claim clears. Each pickup only counts on days he has a game and fits an open spot. Looks several moves ahead.</p>${plWhy(r)}<p class="dsm muted">Tap a category: <b>★ target</b> counts it 1.5×, <b>✕ punt</b> ignores it. ✕ on a move skips that player and re-plans. The plan only drops players on your Willing to drop list; 🔒 on a move takes that player off it.${who?"":" Log in to keep your settings."}</p><p class="dsm muted">Plans from ESPN projections and today's roster. Make each move after that day's games so the player you drop still plays. Add opens the add sheet with the planned drop already picked.</p></details>`;
+  const how=`<details class="pl-how"><summary>ⓘ How the planner works</summary><p class="dsm muted">A free agent plays the same day if you add him before the first tip-off. A player on waivers only counts from the day his claim clears. Each pickup only counts on days he has a game and fits an open spot. Looks several moves ahead.</p>${plWhy(r)}<p class="dsm muted">Tap a category: <b>★ target</b> counts it 1.5×, <b>✕ punt</b> ignores it. ✕ on a move skips that player and re-plans. The plan only drops players on your Willing to drop list; 🔒 on a move takes that player off it.${who?"":" Log in to keep your settings."}</p><p class="dsm muted">Day-to-day players count for part of a game, on both teams: probable 90%, questionable 50%, doubtful 20%, no word yet 60%, and more for the games after that. These are rules of thumb.</p><p class="dsm muted">Plans from ESPN projections and today's roster. Make each move after that day's games so the player you drop still plays. Add opens the add sheet with the planned drop already picked.</p></details>`;
   // controls
   const sx=r.strat,nm=k=>sx.filter(x=>x.eff===k).map(x=>esc(x.c[0])),safe=sx.filter(x=>x.eff==="n"&&x.p>=.85).map(x=>esc(x.c[0]));
   const path=`<div class="pl-path"><b>Best path vs ${esc(on)}</b>${nm("t").length?`<span class="t">★ Target ${nm("t").join(", ")}</span>`:""}${safe.length?`<span class="s">✓ Safe ${safe.join(", ")}</span>`:""}${nm("p").length?`<span class="p">✕ Punt ${nm("p").join(", ")}</span>`:""}<small class="muted">${sx.some(x=>x.own)?"Your changes are marked; the rest is picked for you.":"Picked for you from where each category stands. Tap a category below to change it."}</small></div>`;
@@ -185,31 +201,32 @@ DW.pl.view=function(w,T){const r=dPlan(T);if(r===undefined)return `<div class="p
       return `<div class="pl-row pl-keep"><span class="pl-lab">Willing to drop</span>${r.dl.map(n=>`<button class="pl-lock" data-plunk="${esc(n)}" title="Tap to keep him">${esc(dashLast(n))}${typeof plhList==="function"&&plhList().some(e=>e.dl&&e.a===n)?` <small class="pl-pk">planner pickup</small>`:""}${(()=>{const x=r.regs.find(q=>q.n===n);return x&&x.minD>TODAY+plLag()?` <small class="pl-pk">drop from ${esc(dow(plAddDay(x.minD)))}</small>`:"";})()} ✕</button>`).join("")||`<small class="muted">Nobody, so the plan only uses open spots.</small>`}${who&&mine.length?`<select class="pl-add" data-plk aria-label="Add a player you'd drop"><option value="">+ Add a player</option>${mine.map(x=>`<option value="${esc(x.n)}">${esc(x.n)}</option>`).join("")}</select>`:""}${r.dAuto&&r.dl.length?`<small class="muted pl-sg">suggested</small>`:""}</div>`;})()}
     ${o.x.length?`<div class="pl-row"><span class="pl-lab">Skipped</span>${o.x.map(n=>`<button class="pl-skip" data-plux="${esc(n)}" title="Bring back">${esc(dashLast(n))} ↺</button>`).join("")}</div>`:""}
 </div>`;
+  // BUG-414: starters who might sit, with the backup
+  const riskH=(r.risk||[]).length?`<div class="pl-risk"><b>Might not play</b><ul>${r.risk.slice(0,5).map(q=>`<li>${dFace(q.n,q.t,"sm")}<span><b>${dashNm(q.n)}</b> <small class="muted">${esc(q.w)} ${esc(q.d===TODAY?"today":dow(q.d))} · counted as ${dPct(q.p)}% of a game</small><small>If he sits: ${q.cover.length?`${q.cover.map(n=>esc(dashLast(n))).join(", ")} can start from your bench`:q.add?`add ${dashNm(q.add.x.n)}${q.add.drop?` and drop ${esc(dashLast(q.add.drop))}`:""}${q.add.x.w?" (waiver claim)":""}${q.d===TODAY?" before the first tip-off":""}`:q.alt?`the best free agent playing ${q.d===TODAY?"today":esc(dow(q.d))} is ${dashNm(q.alt.x.n)}, but he'd need a spot from someone not on your Willing to drop list`:"no bench player or pickup clearly helps"}${q.cost>=.01?` <span class="muted">· playing or sitting is worth ${q.cost.toFixed(2)} of a category</span>`:""}</small></span></li>`).join("")}</ul></div>`:"";
   if(!r.moves.length)return headW+`<p class="dempty okc">✓ No pickup raises your expected categories with these settings${r.budget?"":", or you've used your pickups"}.</p>
     ${r.kept&&r.kept.length&&r.budget?`<p class="dsm muted">Keeps ${r.kept.map(n=>esc(dashLast(n))).join(", ")}: you picked ${r.kept.length>1?"them":"him"} up this matchup, and no swap is worth a clear gain (a quarter of a category or more).</p>`:""}
-    ${r.budget&&r.top&&r.top.length?`<p class="dsm muted">Best free agents with games left, if you want one anyway. To let the planner use them, add more players to Willing to drop.</p><ol class="dqal">${r.top.map(q=>`<li>${dFace(q.x.n,q.x.t,"sm")}<span>${dashNm(q.x.n)}<small class="muted">${esc(q.x.t||"")} · ${q.g} game${q.g===1?"":"s"} left${q.x.w?` · on waivers${q.x.wc?", clears "+esc(fmtET(q.x.wc).replace(/^(\w+), \w+ \d+, /,"$1 ")):""}`:""}</small></span><span></span>${dAddBtn(q.x.n,T)}</li>`).join("")}</ol>`:""}`+path+ctl+how;
+    ${r.budget&&r.top&&r.top.length?`<p class="dsm muted">Best free agents with games left, if you want one anyway. To let the planner use them, add more players to Willing to drop.</p><ol class="dqal">${r.top.map(q=>`<li>${dFace(q.x.n,q.x.t,"sm")}<span>${dashNm(q.x.n)}<small class="muted">${esc(q.x.t||"")} · ${q.g} game${q.g===1?"":"s"} left${q.x.w?` · on waivers${q.x.wc?", clears "+esc(fmtET(q.x.wc).replace(/^(\w+), \w+ \d+, /,"$1 ")):""}`:""}</small></span><span></span>${dAddBtn(q.x.n,T)}</li>`).join("")}</ol>`:""}`+riskH+path+ctl+how;
   const flips=CATS.map((c,i)=>({c,a:r.pB[i],b:r.pA[i]})).filter(x=>Math.abs(x.b-x.a)>=.05);
   const cats=flips.length?`<div class="pl-cats">${flips.map(x=>`<span class="${x.a<.5&&x.b>=.5?"flip":""}"><b>${esc(x.c[0])}</b><i class="num">${dPct(x.a)}→${dPct(x.b)}%</i></span>`).join("")}</div>`:"";
   const softN=r.soft?`<p class="dsm muted">You're already in good shape this matchup, so these are small edges, not must-do moves.</p>`:"";
   const li=(m,i)=>{const ad=plActDay(m),ea=plEarly(m),today=ad===TODAY||ea===TODAY;
     const btn=ed&&today?(m.x.w?`<button class="btn sm" data-add="${esc(m.x.n)}">Claim</button>`:`<button class="btn sm" data-pladd="${esc(m.x.n)}"${m.drop?` data-pldrop="${esc(m.drop)}"`:""}>Add</button>`):today?"":`<small class="pl-when muted">${esc(dn(ad))}</small>`;
-    return `<li style="--d:${i*80}ms"><span class="pl-day">${esc(m.x.w&&m.from===m.x.wd?"Claim now":ea!=null?(ea===TODAY?"Now":dn(ea))+"–"+dn(ad):dn(ad))}</span>${dFace(m.x.n,m.x.t,"sm")}<span class="pl-who"><b>${m.x.w&&m.from===m.x.wd?"Claim":"Add"} ${dashNm(m.x.n)}</b><small class="muted">${esc(m.x.t)}${m.drop?` · drop ${esc(dashLast(m.drop))}`:" · open roster spot"}${ea!=null?plEarlyTxt(m,ea,ad):""}${m.x.w?plWvTxt(m):m.from===TODAY?` · plays today if you add him before the first tip-off${plTipTxt()?` (${esc(plTipTxt())})`:""}`:` · plays from ${esc(dow(m.from))}`}</small>
+    return `<li style="--d:${i*80}ms"><span class="pl-day">${esc(m.x.w&&m.from===m.x.wd?"Claim now":ea!=null?(ea===TODAY?"Now":dn(ea))+"–"+dn(ad):dn(ad))}</span>${dFace(m.x.n,m.x.t,"sm")}<span class="pl-who"><b>${m.x.w&&m.from===m.x.wd?"Claim":"Add"} ${dashNm(m.x.n)}</b><small class="muted">${esc(m.x.t)}${m.drop?` · drop ${esc(dashLast(m.drop))}`:" · open roster spot"}${ea!=null?plEarlyTxt(m,ea,ad):""}${m.x.w?plWvTxt(m):m.from===TODAY?` · plays today if you add him before the first tip-off${plTipTxt()?` (${esc(plTipTxt())})`:""}`:` · plays from ${esc(dow(m.from))}`}${(()=>{const q=playInfo(m.x.n,m.games[0]);return q.p<.85?` · ${esc(q.w)}, counted as ${dPct(q.p)}% of a game`:"";})()}</small>
       ${m.dc.length||m.worth!=null?`<span class="pl-imp">${m.worth!=null?`<b class="num">+${Math.max(0,m.worth).toFixed(2)}</b>`:""}${m.dc.slice(0,4).map(x=>`<i>${esc(x.c[0])} +${dPct(x.d)}</i>`).join("")}</span>`:""}</span>
       <span class="pl-g" aria-label="${m.games.length} games">${r.days.map(sp=>`<i class="${m.games.includes(sp)?"on":sp>=m.from&&sp<=m.to&&gameOn(m.x.t,sp)?"no":""}" title="${esc(dn(sp))}"></i>`).join("")}<small>${m.games.length} g</small></span>
       ${btn}${plAltHtml(m,ed&&today,dn)}<span class="pl-acts">${who&&m.drop&&r.regs.some(x=>x.n===m.drop)?`<button class="pl-x pl-kp" data-plk1="${esc(m.drop)}" aria-label="Keep ${esc(m.drop)}" title="Keep ${esc(dashLast(m.drop))}: take him off your drop list">🔒</button>`:""}${who?`<button class="pl-x" data-plx="${esc(m.x.n)}" aria-label="Skip ${esc(m.x.n)} and re-plan" title="Skip him">✕</button>`:""}</span></li>`;};
   // BUG-411 (Arp 2026-12-29: "i dont like how the settings are collapsed now and i gotta open them"): every move and the settings show open again
   const mv=`${softN}<ol class="pl-m">${r.moves.map(li).join("")}</ol>`;
-  // who plays when
   const rows=[...r.regs.map(x=>({x,k:"reg"})),...r.moves.map(m=>({x:m.x,k:"add",m}))];
   const cell=(row,sp)=>{const u=r.cur.use[sp];const n=row.x.n;
     if(row.k==="reg"){if(row.x.ir)return `<td class="ir" title="IR">IR</td>`;const gone=r.plan.drops[n]!=null&&sp>=r.plan.drops[n];if(gone)return `<td class="gone" title="Dropped">✕</td>`;
-      if(!gameOn(row.x.t,sp))return `<td class="ng"></td>`;if(row.x.out)return `<td class="out" title="Out">OUT</td>`;return u.used.has(n)?`<td class="st" title="Starts">●</td>`:`<td class="sit" title="Game, but no open spot">○</td>`;}
+      if(!gameOn(row.x.t,sp))return `<td class="ng"></td>`;if(row.x.out)return `<td class="out" title="Out">OUT</td>`;return u.used.has(n)?(playP(n,sp)<.85?`<td class="st q" title="Might not play: counted as ${dPct(playP(n,sp))}% of a game">?</td>`:`<td class="st" title="Starts">●</td>`):`<td class="sit" title="Game, but no open spot">○</td>`;}
     const m=row.m;if(sp<m.from||sp>m.to)return `<td class="na"></td>`;if(!gameOn(row.x.t,sp))return `<td class="ng"></td>`;return u.used.has(n)?`<td class="st add" title="Starts">●</td>`:`<td class="sit" title="Game, but no open spot">○</td>`;};
   const filled=sp=>{const u=r.cur.use[sp];return `${LINEUP.length-u.free}/${LINEUP.length}`;};
-  const grid=`<details class="pl-wg"><summary>Who plays when <small class="muted">● starts · ○ has a game but no open spot · ✕ dropped</small></summary><div class="pl-wgw"><table class="pl-tab"><thead><tr><th></th>${r.days.map(sp=>`<th class="${sp===TODAY?"tdy":""}">${esc(sp===TODAY?"Today":dow(sp).slice(0,3))}</th>`).join("")}</tr></thead>
+  const grid=`<details class="pl-wg"><summary>Who plays when <small class="muted">● starts · ? might not play · ○ has a game but no open spot · ✕ dropped</small></summary><div class="pl-wgw"><table class="pl-tab"><thead><tr><th></th>${r.days.map(sp=>`<th class="${sp===TODAY?"tdy":""}">${esc(sp===TODAY?"Today":dow(sp).slice(0,3))}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(row=>`<tr class="${row.k}"><th>${row.k==="add"?'<i class="pl-new">+</i>':""}${row.k==="reg"&&r.dl.includes(row.x.n)?'<i class="pl-lk" title="Willing to drop">↓</i>':""}${esc(dashLast(row.x.n))}</th>${r.days.map(sp=>cell(row,sp)).join("")}</tr>`).join("")}</tbody>
     <tfoot><tr><th>Spots filled</th>${r.days.map(sp=>`<td class="num">${filled(sp)}</td>`).join("")}</tr></tfoot></table></div></details>`;
-  return headW+cats+mv+path+ctl+grid+how;};
+  return headW+cats+mv+riskH+path+ctl+grid+how;};
 
 // controls
 document.addEventListener("click",e=>{if(nav!=="dash")return;let b;const o=PLO();
@@ -225,6 +242,8 @@ document.addEventListener("click",e=>{if(nav!=="dash")return;let b;const o=PLO()
 document.addEventListener("change",e=>{if(nav!=="dash")return;const k=e.target.closest("[data-plk]");if(k){if(k.value){const o=PLO();dPlanSave({...o,d:[...new Set([...((DPL&&DPL.dl)||[]),k.value])]});dashDraw();}return;}},true);
 
 {const s=document.createElement("style");s.textContent=`
+.pl-risk{margin:4px 0 14px;font-size:.86rem}.pl-risk ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}.pl-risk li{display:flex;gap:10px;align-items:flex-start}.pl-risk li>span:last-child{min-width:0;line-height:1.4}.pl-risk li>span>small{font-size:.76rem}.pl-risk li>span>small:last-child{display:block}
+.pl-tab td.st.q{color:#f59e0b;font-weight:800}
 .pl-pk{font-size:.65rem;opacity:.75;font-weight:600}
 .pl-wait{display:flex;align-items:center;gap:6px;padding:24px 4px;color:var(--muted);font-size:.9rem}.pl-wait i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:plw 1s ease-in-out infinite}.pl-wait i:nth-child(2){animation-delay:.15s}.pl-wait i:nth-child(3){animation-delay:.3s}.pl-wait span{margin-left:6px}
 @keyframes plw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
