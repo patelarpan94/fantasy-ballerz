@@ -19,7 +19,9 @@ function plhLog(T,r){if(!r||!r.moves||!r.moves.length||!plhOn(T)||!DAYS.length)r
   const wk=DAYS[0],list=plhList().map(e=>({...e,ds:[...(e.ds||[])]}));let ch=false;
   r.moves.forEach(m=>{let e=list.find(x=>x.a===m.x.n&&x.wk===wk&&(x.T||T)===T);
     if(!e){e={a:m.x.n,t:m.x.t,ds:[],sp:TODAY,wk,T};list.push(e);ch=true;}
-    if(m.drop&&!e.ds.includes(m.drop)){e.ds.push(m.drop);ch=true;}});
+    if(m.drop&&!e.ds.includes(m.drop)){e.ds.push(m.drop);ch=true;}
+    // BUG-412: the last day the planner planned to keep him, while he isn't on the team yet (protects him from a churn drop after you add him)
+    if(ownerNow(m.x.n)!==T&&e.to!==m.to){e.to=m.to;ch=true;}});
   if(ch)dashBoardSet({plh:list.slice(-PLH_MAX)});}
 // Arp 2026-11-05: pickups you made from a suggestion go on your Willing to drop list (once, so taking one off sticks)
 function plhSyncDrop(T){if(!plhOn(T))return;const list=plhList();let ch=false;const add=[];
