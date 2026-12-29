@@ -4,6 +4,9 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.02",date:"2026-12-29",title:"Planner knows who might sit",notes:[
+    ["414","New","Day-to-day players no longer count as sure things. Projections, win chance and the planner count part of a game for them, on both teams: probable 90%, questionable 50%, doubtful 20%, no word yet 60%, and more for later games. The planner's new Might not play list shows your starters at risk and what to do if each one sits: who starts from your bench, or who to add."],
+    ["415","Fix","The planner picks moves with the same category chances as the matchup card. It used an older formula to choose moves and the newer one to show them, so close categories could put the wrong move first. The differences under Other options mixed the two formulas and are fixed too."]]},
   {v:"3.01",date:"2026-12-29",title:"Planner keeps your pickups",notes:[
     ["411","Change","The Win-the-week planner shows every move and its settings (categories, pickups, Willing to drop) open again, without tapping Full plan. Who plays when and How the planner works still fold."],
     ["412","Fix","The planner no longer tells you to drop a player you just picked up (often one it suggested) to stream someone worth a few hundredths of a category. A pickup from this matchup is only dropped for a clear gain (a quarter of a category or more). If the planner suggested him, the days it planned him for are protected the same way."],

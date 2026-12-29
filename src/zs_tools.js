@@ -77,7 +77,7 @@ if(typeof dPlanBuild2==="function"){const _b=dPlanBuild2;dPlanBuild2=function(T,
 function dCloser(T){const opp=dOpp(T);if(!opp)return null;const days=DAYS.filter(sp=>sp>=TODAY);if(!days.length)return {done:true,opp};
   const me=fcProj(T),op=fcProj(opp),B=op.fin;
   const cands=[];dNowP(T).filter(healthy).forEach(p=>{const pg=pgLine(p.pj)||(recentPG(p.n,14)||{}).pg;if(!pg)return;
-    days.forEach(sp=>{if(gameOn(p.t,sp)&&upcoming(p.t,sp)&&startedOn(p,sp)&&!(sp===TODAY&&locked({t:p.t},sp)))cands.push({n:p.n,t:p.t,sp,pg});});});
+    days.forEach(sp=>{if(gameOn(p.t,sp)&&upcoming(p.t,sp)&&startedOn(p,sp)&&!(sp===TODAY&&locked({t:p.t},sp)))cands.push({n:p.n,t:p.t,sp,pg:pg.map(v=>(+v||0)*playP(p.n,sp))});});});
   const exp=tot=>dExpCats(tot,B),probs=tot=>CATS.map(c=>catP({now:me.now,fin:tot,done:me.done},op,c));
   let tot=me.fin.slice(),cur=exp(tot);const bench=[],used=new Set();
   for(let k=0;k<8;k++){let best=null;cands.forEach((c,i)=>{if(used.has(i))return;const t2=tot.map((v,j)=>v-(+c.pg[j]||0)),e=exp(t2);if(e-cur>.03&&(!best||e>best.e))best={i,e,t2};});
