@@ -4,6 +4,11 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.03",date:"2026-12-30",title:"Planner sees IR returns and next week",notes:[
+    ["416","Fix","Players listed OUT count again from the day ESPN expects them back, on both teams. They used to count as zero for the rest of the matchup, which made win chances wrong when someone was due back in a day or two. The first game back counts as 50%, later ones as 75%."],
+    ["417","New","Coming off IR in the Win-the-week planner: who has to leave an IR slot or is due back this matchup, when he plays, and whose spot he should take, with what that is worth."],
+    ["418","New","The planner also searches free agents by category. The best four in each category you're targeting join the 18 best overall, so a shooter or shot blocker can come up when that's what you need. Those moves are marked, for example \"for FT%\"."],
+    ["419","New","Each planned drop shows what it does to next week: your chances against next week's opponent with the roster the plan leaves, compared with keeping the player, and how many games each one plays."]]},
   {v:"3.02",date:"2026-12-29",title:"Planner knows who might sit",notes:[
     ["414","New","Day-to-day players no longer count as sure things. Projections, win chance and the planner count part of a game for them, on both teams: probable 90%, questionable 50%, doubtful 20%, no word yet 60%, and more for later games. The planner's new Might not play list shows your starters at risk and what to do if each one sits: who starts from your bench, or who to add."],
     ["415","Fix","The planner picks moves with the same category chances as the matchup card. It used an older formula to choose moves and the newer one to show them, so close categories could put the wrong move first. The differences under Other options mixed the two formulas and are fixed too."]]},

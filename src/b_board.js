@@ -10,13 +10,30 @@ const weekLabel=([w,a,b])=>`${weekName(w)} · ${md(a)} – ${dateOf(a).getMonth(
 const fmtTime=m=>m==null?"TBD":`${((Math.floor(m/60)+11)%12)+1}${m%60?":"+String(m%60).padStart(2,"0"):""}${m>=720?"p":"a"}`;
 const healthy=p=>p.s!=null&&p.s!==13&&p.st!=="OUT";
 // BUG-394: in a later matchup the best lineup (a_core bestFitLineup) already sits OUT players until their return date, so only IR is left out
-const healthyWk=p=>healthy(p)||(p.s!=null&&p.s!==13&&DAYS.length>0&&DAYS[0]>TODAY&&DAYS[0]>luWkEnd());
+// BUG-416 (Arp 2026-12-30): inside this matchup too: an OUT player used to count as zero for every day left even when he was due back in two days.
+// Every projection that uses healthyWk multiplies by playP, which is 0 until his return date
+const healthyWk=p=>p.s!=null&&p.s!==13&&(p.st!=="OUT"||outBack(p.n)!=null);
+// the day an OUT player is expected back (ESPN's return date, tomorrow at the earliest), or null when ESPN gives none
+function outBack(n){const r=((typeof NBA!=="undefined"&&NBA&&NBA.injd)||{})[n]?.r;if(!r)return null;
+  const d=Math.round((new Date(r+"T00:00:00")-dateOf(0))/864e5);return isNaN(d)?null:Math.max(TODAY+1,d);}
+/* IR returns (BUG-417), shared by the planner and anything else that needs to know who will need an active spot.
+   irReturns(T) -> [{n, t, st, now, back, first}] for every player in an IR slot today, soonest first:
+     now    true when he no longer has OUT status, so he already has to come off IR
+     back   day he's expected back (TODAY when now is true, null when ESPN gives no date)
+     first  his first NBA game on or after that day (null when unknown) */
+function irReturns(T){if(!TEAMS[T])return [];const sp0=Math.min(TODAY,SEASON_END);
+  return TEAMS[T].P.filter(p=>ownerNow(p.n)===T&&slotOn(p,sp0)===13).map(p=>{const st=INJ[p.n]||"ACTIVE",now=st!=="OUT",back=now?TODAY:outBack(p.n);let first=null;
+    if(back!=null)for(let d=back;d<=SEASON_END;d++)if(gameOn(p.t,d)&&upcoming(p.t,d)){first=d;break;}
+    return {n:p.n,t:p.t,st,now,back,first};}).sort((a,b)=>(a.back??999)-(b.back??999));}
 // BUG-414 (Arp 2026-12-29): how likely a day-to-day player is to play on day sp. Projections used to count a questionable star as a
 // sure thing. The words in ESPN's injury note set the chance for his next game (probable 90%, questionable 50%, doubtful 20%);
 // with no such word it's 60%, or 25% before ESPN's expected return date. Later games close 60% of the gap to 100%.
-// These are rule-of-thumb numbers, not measured ones. OUT and healthy players are handled where they always were.
+// These are rule-of-thumb numbers, not measured ones. OUT players: BUG-416 below.
 const QP_WORDS=[[/won.t play|will not play|ruled out|has been out|is out for|inactive for/i,.05,"ruled out"],[/doubtful/i,.2,"doubtful"],[/probable/i,.9,"probable"],[/will play|available to play|is available|cleared to play|off the injury report/i,.97,"expected to play"],[/questionable|game-time decision/i,.5,"questionable"]];
 function playInfo(n,sp){
+  // BUG-416: OUT means no games until the return date, then 50% for the first one back and 75% after (30% and 65% when the date has already slipped)
+  if(INJ[n]==="OUT"){if(sp<TODAY)return {p:(DAYLINES[n]||{})[sp]?1:0,w:""};const b=outBack(n),t=(DIR[n]||{}).t;if(b==null||sp<b)return {p:0,w:"out"};if(sp>TODAY+6)return {p:1,w:""};
+    let f=b;while(f<sp&&!gameOn(t,f))f++;const late=new Date(NBA.injd[n].r+"T12:00:00")<dateOf(TODAY);return {p:sp<=f?(late?.3:.5):(late?.65:.75),w:"due back"};}
   if(INJ[n]!=="DAY_TO_DAY"||sp<TODAY||sp>TODAY+6)return {p:1,w:""};
   const D=DIR[n],ij=(typeof NBA!=="undefined"&&NBA&&NBA.injd||{})[n]||{};if(!D||!D.t)return {p:1,w:""};
   // his game today is on: a stat line means he's playing; well into it with none means he isn't
