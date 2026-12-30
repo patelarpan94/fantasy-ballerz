@@ -299,3 +299,8 @@ const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</
 .pw-t small .ok{color:var(--win)}.pw-t small .bad{color:var(--loss)}
 .pw-tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.pw-tl .bad{color:var(--loss);font-weight:800}.pw-tl .ok{color:var(--win);font-weight:800}
 `;document.head.appendChild(s);}
+// BUG-446: quick link from every Dashboard board to Analytics › Playoff chances (team = the one picked at the top)
+{const _dv=dashView;dashView=function(){let h=_dv.apply(this,arguments);try{if(!L||DASH_EDIT)return h;const T=dashT(),i=h.indexOf('<div class="dgrid"');if(!TEAMS[T]||i<0)return h;
+  let pct="";try{const o=dPlayoffOdds(),m=o&&o.rows.find(x=>x.id===T);if(m)pct=` <b>${m.p>=.995?">99":m.p<=.005&&m.p>0?"<1":Math.round(m.p*100)}%</b>`;}catch(e){}
+  h=h.slice(0,i)+`<div class="pw-ql"><button class="btn ghost sm" data-pw="go:${T}" aria-label="Open Playoff chances for ${esc(TEAMS[T].name)}">🏆 Playoff chances${pct} · why it moved ›</button></div>`+h.slice(i);}catch(e){}return h;};}
+{const s=document.createElement("style");s.textContent=`.pw-ql{display:flex;justify-content:flex-end;margin:2px 0 8px}.pw-ql .btn b{margin-left:2px}`;document.head.appendChild(s);}
