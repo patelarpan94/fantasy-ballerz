@@ -159,17 +159,18 @@ function pwRosterDiff(T,d0,d1){const A={},B={};pwRoster(T,d0).forEach(r=>A[r.n]=
     else if(Math.abs(dv)<.05)return;else w=y.top&&!x.top?"into the top 10":x.top&&!y.top?"out of the top 10":dv>0?"playing better":"playing worse";
     if(Math.abs(dv)<.05&&(w==="added"||w==="dropped"))w+=" (bench)";out.push({n,w,dv});});
   return out.sort((p,q)=>Math.abs(q.dv)-Math.abs(p.dv));}
-function pwFactorText(f,W0,me){const C=pwData(),X=C.X,k=W0.k;
+function pwFactorText(f,W0,T){const C=pwData(),X=C.X,k=W0.k,me=myTeamNum();
   if(f.kind==="m"){const {a,b}=f,w0=pwWin(pwPs(X,X.tot(a,k,W0.e0.day),X.tot(b,k,W0.e0.day)));
     if(!W0.live){const r=X.res(k,a,b),win=r[0]>r[1]?a:r[1]>r[0]?b:null,los=win===a?b:a,sc=win===a?r:[r[1],r[0],r[2]],s=`${sc[0]}-${sc[1]}${sc[2]?`-${sc[2]}`:""}`;
       const fav=w0>=.5?a:b,up=win&&win!==fav&&Math.abs(w0-.5)>.08;
       const t=win?`${pwNm(win,me)} beat ${pwNm(los,me)===("You")?"you":pwNm(los,me)} ${s}`:`${pwNm(a,me)} and ${pwNm(b,me)===("You")?"you":pwNm(b,me)} tied ${s}`;
-      return {t,sub:`${pwNm(a,me)===("You")?"You were":esc(TEAMS[a].name)+" was"} given ${Math.round(w0*100)}% to win it at the start of the week${up?" (an upset)":""}`};}
-    const lv=X.LV[a+":"+b],w1=lv?pwWin(lv.ps):w0,me1=a===me?a:b===me?b:a,o=me1===a?b:a,p1=me1===a?w1:1-w1,p0=me1===a?w0:1-w0;
+      const pv=a===T||b===T?T:win||a,pw=pv===a?w0:1-w0;
+      return {t,sub:`${pv===me?"You were":esc(TEAMS[pv].name)+" was"} given ${Math.round(pw*100)}% to win it at the start of the week${up?" (an upset)":""}`};}
+    const lv=X.LV[a+":"+b],w1=lv?pwWin(lv.ps):w0,me1=a===T?a:b===T?b:a,o=me1===a?b:a,p1=me1===a?w1:1-w1,p0=me1===a?w0:1-w0;
     let nowS="";try{if(lv){const r=h2h(lv.A.now,lv.B.now);if(r[0]+r[1]>0){const s=me1===a?r:[r[1],r[0],r[2]];nowS=`, ${s[0]}-${s[1]}${s[2]?`-${s[2]}`:""} right now`;}}}catch(e){}
-    return {t:`${pwNm(me1,me)} vs ${pwNm(o,me)===("You")?"you":pwNm(o,me)} this week${nowS}`,sub:`${pwNm(me1,me)===("You")?"Your":esc(TEAMS[me1].name)+"'s"} chance to win it: ${Math.round(p0*100)}% at the start, ${Math.round(p1*100)}% now`};}
+    return {t:`${pwNm(me1,me)} vs ${pwNm(o,me)===("You")?"you":pwNm(o,me)} this week${nowS}`,sub:`${pwNm(me1,me)===("You")?"Your":esc(TEAMS[me1].name)+"’s"} chance to win it: ${Math.round(p0*100)}% at the start, ${Math.round(p1*100)}% now`};}
   const xs=pwRosterDiff(f.t,W0.e0.day,W0.e1.day).slice(0,4),dv=f.d[f.t]||0;
-  return {t:`${f.t===me?"Your":esc(TEAMS[f.t].name)+"'s"} roster ${dv>0?"looks stronger":"looks weaker"} for the weeks left`,sub:xs.length?xs.map(x=>`${esc(x.n)} ${x.w}`).join(" · "):"small changes in recent form"};}
+  return {t:`${f.t===me?"Your":esc(TEAMS[f.t].name)+"’s"} roster ${dv>0?"looks stronger":"looks weaker"} for the weeks left`,sub:xs.length?xs.map(x=>`<span class="${x.dv>0?"ok":"bad"}">${x.dv>0?"▲":"▼"}</span> ${esc(x.n)} ${x.w}`).join(" · "):"small changes in recent form"};}
 // line of one team's chances at every point of the season
 function pwChart(C,T,sel){const pts=C.pts,v=C.at.map(r=>r.p[T]);if(v.length<2)return "";
   const Wd=Math.max(280,Math.min(640,pts.length*44)),H=130,pl=28,pr=10,pt=10,pb=22,x=i=>pl+i*(Wd-pl-pr)/(pts.length-1),y=p=>pt+(1-p)*(H-pt-pb);
@@ -208,7 +209,7 @@ function powView(){
     ${items.length?`<ol class="pw-l">${items.map(row).join("")}${Math.abs(small)>=.005?`<li class="${small<0?"dn":"up"}"><span class="pw-t"><b>Small changes</b><small class="muted">everything under half a point, added up</small></span><span class="pw-bar"><i style="--w:${(Math.abs(small)/mx*100).toFixed(1)}%"></i></span><b class="num pw-v">${pwPts(small)}</b></li>`:""}</ol>`:`<p class="muted">No result or roster change moved ${esc(nm)} by half a point or more.</p>`}
     <p class="muted ac-sm">Points are percentage points of playoff chance and add up to the whole change. Other teams' results count too: a rival winning pushes you down, a rival losing helps.</p></section>`;
   const st=`<section class="panel"><h3>Around the playoff line</h3>${tbl}</section>`;
-  return head+sum+st+`<p class="anote">How this works: each point plays the rest of the regular season 2,000 times, category by category, from the standings that morning and each roster's strength that morning (its best 10 healthy players by projection: ESPN's, else his last 3 weeks). ${Y.live?"The week in progress uses the matchup card's category chances. ":""}Every point uses the same coin flips, so only real changes move the number. Each change's share is worked out by switching it on by itself, going forward from the start of the week and going back from the end, and averaging the two. Past injury reports weren't saved, so before today a player who missed his NBA team's last two games counts as out. The Playoff chances tile uses this same math.</p>`;}
+  return head+sum+st+`<p class="anote">How this works: each point plays the rest of the regular season 2,000 times, category by category, from the standings that morning and each roster's projected week as known that morning: each day, its best healthy players with a game fill the starting spots, each at ESPN's projection blended with his season so far. Every simulated season also gives each team its own luck, since rosters change a lot over a season. ${Y.live?"The week in progress uses the matchup card's category chances. ":""}Every point uses the same coin flips, so only real changes move the number. Each change's share is worked out by switching it on by itself, going forward from the start of the week and going back from the end, and averaging the two. Past injury reports weren't saved, so before today a player who missed his NBA team's last two games counts as out. The Playoff chances tile uses this same math.</p>`;}
 {const _av=analyticsView;analyticsView=function(){return SUB.analytics==="pow"?powView():_av.apply(this,arguments);};}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pw]");if(!b)return;e.preventDefault();e.stopPropagation();const [k,v]=b.dataset.pw.split(":");
   if(k==="k"){POWS.k=+v;savePW();renderRosters();}
@@ -249,5 +250,6 @@ const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</
 .pw-tb tr.me td{font-weight:800}.pw-tb tr.pw-cut td{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:center;border-bottom:2px dashed var(--line)}
 .pw-tb small.ok{color:var(--win)}.pw-tb small.bad{color:var(--loss)}
 .pw-what{margin:0 0 8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,transparent);line-height:1.35}
+.pw-t small .ok{color:var(--win)}.pw-t small .bad{color:var(--loss)}
 .pw-tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.pw-tl .bad{color:var(--loss);font-weight:800}.pw-tl .ok{color:var(--win);font-weight:800}
 `;document.head.appendChild(s);}
