@@ -4,6 +4,8 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.12",date:"2026-12-30",title:"Playoff chances from the Dashboard",notes:[
+    ["446","New","Every Dashboard board has a Playoff chances button above the tiles. It shows the picked team's chance and opens Analytics › Playoff chances to see why it moved."]]},
   {v:"3.11",date:"2026-12-30",title:"Playoff chances count more",notes:[
     ["442","Change","Playoff chances use the same play chances as the matchup card: players coming back from injury count from their return date (50% for the first game back, 75% that week) and day-to-day players count part of a game."],
     ["443","New","The app saves each morning's injury report (who's out and when they're due back) from today on. Past weeks in Analytics › Playoff chances then know exactly who was out, and a return date that gets pushed back or moved up shows as its own reason."],

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230231930", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230232238", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -4557,6 +4557,8 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.12",date:"2026-12-30",title:"Playoff chances from the Dashboard",notes:[
+    ["446","New","Every Dashboard board has a Playoff chances button above the tiles. It shows the picked team's chance and opens Analytics › Playoff chances to see why it moved."]]},
   {v:"3.11",date:"2026-12-30",title:"Playoff chances count more",notes:[
     ["442","Change","Playoff chances use the same play chances as the matchup card: players coming back from injury count from their return date (50% for the first game back, 75% that week) and day-to-day players count part of a game."],
     ["443","New","The app saves each morning's injury report (who's out and when they're due back) from today on. Past weeks in Analytics › Playoff chances then know exactly who was out, and a return date that gets pushed back or moved up shows as its own reason."],
@@ -14514,6 +14516,11 @@ const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</
 .pw-t small .ok{color:var(--win)}.pw-t small .bad{color:var(--loss)}
 .pw-tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.pw-tl .bad{color:var(--loss);font-weight:800}.pw-tl .ok{color:var(--win);font-weight:800}
 `;document.head.appendChild(s);}
+// BUG-446: quick link from every Dashboard board to Analytics › Playoff chances (team = the one picked at the top)
+{const _dv=dashView;dashView=function(){let h=_dv.apply(this,arguments);try{if(!L||DASH_EDIT)return h;const T=dashT(),i=h.indexOf('<div class="dgrid"');if(!TEAMS[T]||i<0)return h;
+  let pct="";try{const o=dPlayoffOdds(),m=o&&o.rows.find(x=>x.id===T);if(m)pct=` <b>${m.p>=.995?">99":m.p<=.005&&m.p>0?"<1":Math.round(m.p*100)}%</b>`;}catch(e){}
+  h=h.slice(0,i)+`<div class="pw-ql"><button class="btn ghost sm" data-pw="go:${T}" aria-label="Open Playoff chances for ${esc(TEAMS[T].name)}">🏆 Playoff chances${pct} · why it moved ›</button></div>`+h.slice(i);}catch(e){}return h;};}
+{const s=document.createElement("style");s.textContent=`.pw-ql{display:flex;justify-content:flex-end;margin:2px 0 8px}.pw-ql .btn b{margin-left:2px}`;document.head.appendChild(s);}
 /* ============================================================================
    3.10 (BUG-441, Arp 2026-12-30 picked it from the accuracy review): the games race.
    Replaying every finished matchup, the team that started more games won most of
