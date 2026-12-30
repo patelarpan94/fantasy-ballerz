@@ -44,3 +44,20 @@ t("player predictors are graded on the same games, best per category",()=>{
   const R=E.acPlayers(X2,["Z"]);assert(R.games>0);const pts=R.rows.find(r=>r.c==="PTS");assert.strictEqual(pts.pj,10);assert.strictEqual(pts.ss,0);assert.strictEqual(pts.best,"ss");
   assert.strictEqual(R.up[0].n,"Z");assert(R.up[0].dz>0);});
 console.log(`${ok} tests passed`);
+
+// ---- saved each morning (src/zzzzzzzzzzzzzzzzzzz_accsave.js)
+{const s2=fs.readFileSync(path.join(__dirname,"../src/zzzzzzzzzzzzzzzzzzz_accsave.js"),"utf8");
+const S=new Function(s2.slice(s2.indexOf("/* ---- ACS ENGINE ---- */"),s2.indexOf("/* ---- END ACS ENGINE ---- */"))+";return {acsWins,acsDtd,acsPlans,acsPlayoffs,acsPower};")();
+let ok2=0;const t2=(n,f)=>{f();ok2++;console.log("ok -",n);};
+const wk=sp=>sp<=80?11:12,res=(n,A,B)=>n===11?(A===1?1:0):null;res.cat=(n,A,B,i)=>n===11?(i<5?1:0):null;
+const docs=[{sp:74,pre:true,m:[[1,2,.7,[.9,.8,.55,.4,.95,.3,.2,.6]]],dtd:{X:[.5,"questionable"],Y:[.9,"probable"]},pr:[1,2],po:{1:.8,2:.3}},{sp:81,pre:false,m:[[1,2,.4,[]]]}];
+t2("saved win chances are graded only for finished matchups",()=>{const r=S.acsWins(docs,wk,res);assert.strictEqual(r.rows.length,1);assert.deepStrictEqual(r.rows[0],{p:.7,o:1,sp:74,n:11,late:false});assert.strictEqual(r.cats.length,8);});
+t2("day-to-day: did he play, by bucket and by note",()=>{const r=S.acsDtd(docs,(n,sp)=>n==="X"?false:true);assert.strictEqual(r.n,2);
+  assert.strictEqual(r.bk.find(b=>b.l==="35–65%").rate,0);assert.strictEqual(r.bk.find(b=>b.l==="65–95%").rate,1);assert.strictEqual(r.words.length,2);
+  assert.strictEqual(S.acsDtd(docs,()=>null).n,0);});
+t2("planner: suggested vs made, with and without its moves",()=>{const plans=[{T:1,sp:74,w0:.5,w1:.7,mv:[["A",null,75],["B","C",76]]},{T:1,sp:75,w0:.55,w1:.72,mv:[["A",null,75]]},{T:2,sp:74,w0:.3,w1:.45,mv:[["D",null,75]]}];
+  const r=S.acsPlans(plans,wk,(T,a)=>a==="A"?{won:["PTS"],cost:[]}:null,(n,T)=>T===1?1:0);
+  assert.strictEqual(r.sugg,3);assert.strictEqual(r.done,1);assert.strictEqual(r.won,1);assert.deepStrictEqual(r.fol,{n:1,said:.7,won:1});assert.deepStrictEqual(r.not,{n:1,said:.3,won:0});});
+t2("power rankings: higher rank won; playoff chances Brier",()=>{const r=S.acsPower(docs,wk,()=>[[1,2]],res);assert.deepStrictEqual(r,{n:1,hit:1,rate:1});
+  const p=S.acsPlayoffs([docs[0]],T=>T===1);assert(Math.abs(p.brier-((.2**2+.3**2)/2))<1e-12);});
+console.log(`${ok2} saved-grading tests passed`);}
