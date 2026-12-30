@@ -1,7 +1,7 @@
 /* ============================================================================
    3.06 (BUG-430..433) Accuracy › Saved each morning (Arp 2026-12-30: "lets do that and do it from 1st of 2027.
    Also make a note of when it started grading for future reference in the app").
-   From Jan 1, 2027 (day AC_START) the app saves what it really showed each morning, so those numbers can be
+   From Dec 30, 2026 (day AC_START; first planned for Jan 1, 2027) the app saves what it really showed each morning, so those numbers can be
    graded exactly instead of replayed:
      acc/<season>_d<day>          every matchup's win chance, category chances and projected totals, the
                                   day-to-day chances of rostered players with a game that day, playoff chances
@@ -12,8 +12,8 @@
    only a day with nothing saved yet gets one, marked late). New collections, no server change.
    The grading block (ACS ENGINE) has no DOM and is tested in tools/test_acc.js.
    ============================================================================ */
-const AC_START=74;   // Fri Jan 1, 2027 (day 1 = Tue Oct 20, 2026)
-const AC_START_TXT="January 1, 2027";
+const AC_START=72;   // Wed Dec 30, 2026 (day 1 = Tue Oct 20, 2026); Arp moved it up from Jan 1 ("i dont mind extra data")
+const AC_START_TXT="December 30, 2026";
 
 /* ---- ACS ENGINE ---- */
 const acsR=(v,d=1)=>Math.round(v*10**d)/10**d;

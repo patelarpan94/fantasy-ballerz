@@ -114,7 +114,7 @@ function acCtx(){const ids=new Set(Object.keys(TEAMS).map(Number));
   return {cats:CATS,weeks:WEEKS.filter(w=>(W[w[0]]||[]).length),pairs:n=>(W[n]||[]).filter(([a,b])=>ids.has(+a)&&ids.has(+b)),team:T=>TEAMS[T],
     game:(t,sp)=>!!gameOn(t,sp),pj:n=>{const D=DIR[n];return D&&D.pj?pgLine(D.pj):null;},lines:n=>DAYLINES[n]||{},hasDay:sp=>!!STATS[sp],
     today:TODAY,wp:(a,b)=>winProb(a,b),cp:(a,b,c)=>typeof catP==="function"?catP(a,b,c):.5,val,h2h};}
-let AC_C=null;const AC_START_TXT0="January 1, 2027";const AC={f:"all",w:"start"};
+let AC_C=null;const AC_START_TXT0="December 30, 2026";const AC={f:"all",w:"start"};
 try{Object.assign(AC,JSON.parse(localStorage.getItem("dfAcc")||"{}"));}catch(e){}
 const saveAC=()=>{try{localStorage.setItem("dfAcc",JSON.stringify({f:AC.f,w:AC.w}));}catch(e){}};
 // the replay is worked out once per data change
