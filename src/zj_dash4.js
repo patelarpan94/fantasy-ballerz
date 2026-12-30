@@ -13,11 +13,11 @@
 // the default for a team manager: score, lineup, what to do today
 DASH_DEF.splice(0,DASH_DEF.length,["mu","w"],["lu","s"],["sw","s"],["wp","w"],["ij","s"],["gl","w"],["fa","s"],["sm","w"],["tr","s"],["cd","s"]);
 const DASH_MAXB=6;
-const dashBName=()=>{const c=dashCur();return c==="main"?((UI.dash&&UI.dash.n)||"Home"):(dashBoards().find(b=>b.id===c)||{}).n||"Dashboard";};
+const dashBName=()=>{const c=dashCur();return c==="main"?((UI.dash&&UI.dash.n)||"Home"):(dashBoards().find(b=>b.id===c)||{}).n||(c==="nep"?"New Era +":"Dashboard");};
 function dashBoardSet(patch){UI={...UI,dash:{...(UI.dash||{}),...patch}};uiSave();}
 function dashGoBoard(id,dir){if(id===dashCur())return;DSEEN.clear();dashBoardSet({cur:id});dashDraw();
   const g=$("#dgrid");if(g&&dir&&!dReduce())g.animate([{transform:`translateX(${dir*40}px)`,opacity:.2},{transform:"none",opacity:1}],{duration:260,easing:"cubic-bezier(.3,.7,.2,1)"});}
-const dashAllBoards=()=>[{id:"main",n:(UI.dash&&UI.dash.n)||"Home"},...dashBoards()];
+const dashAllBoards=()=>{const bs=dashBoards();return bs.some(b=>b.id==="nep")?bs:[{id:"nep",n:"New Era +"},...bs];};
 
 /* ---- alerts: things that need the manager now ---- */
 function dashAlerts(T){const out=[];if(!T||!TEAMS[T]||!L)return out;const sp=TODAY,P=TEAMS[T].P;
@@ -40,7 +40,7 @@ function dashChrome(){const who=prefKey(),T=dashT(),c=dashCur(),bs=dashAllBoards
   const chips=`<div class="dboards" role="tablist" aria-label="Your dashboards">${bs.map(b=>`<button role="tab" class="dbc" data-dboard="${esc(b.id)}" aria-selected="${b.id===c}">${esc(b.n)}</button>`).join("")}
     ${who&&bs.length<DASH_MAXB?`<button class="dbc add" data-dbnew title="New dashboard">+ New</button>`:""}<span class="dbsp"></span>
     ${who?`<button class="btn ghost sm" data-dshare title="Share this layout">↗ Share</button>`:""}</div>`;
-  const ed=DASH_EDIT?`<div class="dbedit"><span class="muted">This dashboard:</span><button class="btn ghost sm" data-dbren>Rename</button>${c!=="main"?`<button class="btn ghost sm" data-dbdel>Delete</button>`:""}
+  const ed=DASH_EDIT?`<div class="dbedit"><span class="muted">This dashboard:</span><button class="btn ghost sm" data-dbren>Rename</button>${c!=="main"&&c!=="nep"?`<button class="btn ghost sm" data-dbdel>Delete</button>`:""}
     ${isCommish()?`<button class="btn ghost sm" data-dleague>★ Make league default</button>${L&&L.dashDef?`<button class="btn ghost sm" data-dleagueoff>Clear league default</button>`:""}`:""}</div>`:"";
   const live=`<p class="dlivep">${dLiveOn()?`<i class="dlive"></i><b>Live</b> · updates every 30 seconds`:`Updates on its own`}<span class="muted"> · ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></p>`;
   const alerts=al.length?`<ul class="dalerts" role="list">${al.map(a=>`<li class="${a.lv}"><span>${a.lv==="bad"?"⚠":"●"}</span><span>${esc(a.t)}</span>${a.act?`<button class="btn sm" data-dauto="${a.act}">Fix now</button><button class="btn ghost sm" data-dgo="${a.go[0]}">Open</button>`:`<button class="btn sm${a.lv==="bad"?"":" ghost"}" data-dgo="${a.go[0]}${a.go[1]?":"+a.go[1]:""}">Fix ›</button>`}</li>`).join("")}</ul>`:"";
@@ -79,7 +79,7 @@ document.addEventListener("click",e=>{let b;
   if((b=e.target.closest("[data-dbnew]"))){const n=prompt("Name your new dashboard (for example Game night):","");if(n==null)return;if(dashAddBoard(n.trim()||"Dashboard",[])){DASH_EDIT=true;dashDraw();dashCatalog();}return;}
   if((b=e.target.closest("[data-dbren]"))){const n=prompt("Rename this dashboard:",dashBName());if(n==null||!n.trim())return;const c=dashCur();
     if(c==="main")dashBoardSet({n:n.trim().slice(0,24)});else dashBoardSet({boards:dashBoards().map(x=>x.id===c?{...x,n:n.trim().slice(0,24)}:x)});dashDraw();return;}
-  if((b=e.target.closest("[data-dbdel]"))){const c=dashCur();if(c==="main"||!confirm(`Delete the ${dashBName()} dashboard?`))return;dashBoardSet({boards:dashBoards().filter(x=>x.id!==c),cur:"main"});DSEEN.clear();dashDraw();toast("Dashboard deleted");return;}
+  if((b=e.target.closest("[data-dbdel]"))){const c=dashCur();if(c==="main"||c==="nep"||!confirm(`Delete the ${dashBName()} dashboard?`))return;dashBoardSet({boards:dashBoards().filter(x=>x.id!==c),cur:"main"});DSEEN.clear();dashDraw();toast("Dashboard deleted");return;}
   if((b=e.target.closest("[data-dshare]"))){const link=dashShareLink();
     openSheet(`Share ${dashBName()}`,`<p>Anyone in the league who opens this link gets a copy of this dashboard's layout as a new dashboard. They see their own team's numbers, not yours.</p>
       <input class="dshl" id="dshIn" readonly value="${esc(link)}" aria-label="Share link"><div class="sheetacts">${navigator.share?`<button class="btn ghost" data-dshsend>Send…</button>`:""}<button class="btn" data-dshcopy>Copy link</button></div>`);

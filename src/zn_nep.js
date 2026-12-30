@@ -120,8 +120,9 @@ DW.tc={name:"Trophy case",desc:"Every weekly award your team has won this season
 /* ---- the board ---- */
 const NEP_DEF=[["xa","f"],["lt","f"],["hd","f",{t:"Win the week"}],["mw","w"],["ct","s"],["pf","w"],["ef","s"],["hd","f",{t:"Your squad"}],["tl","w"],["cd","s"],["wc","w"],["hc","s"],["hd","f",{t:"Around the league"}],["ls","w"],["tc","s"],["bw","s"],["sw","s"],["bp","w"]];
 const nepW=()=>NEP_DEF.map(([k,s,o],i)=>({id:"n"+i+Math.random().toString(36).slice(2,6),k,s,o:o?{...o}:{}}));
-function nepAdd(){if(!prefKey()||(UI.dash&&UI.dash.nep))return;const bs=dashBoards();
-  if(bs.some(b=>b.id===NEP_ID)){dashBoardSet({nep:1});return;}if(bs.length+1>=DASH_MAXB){dashBoardSet({nep:1});return;}
+// BUG-449: every login gets the New Era + board (it is the standard one now), even one that had removed it or was at the board limit
+function nepAdd(){if(!prefKey())return;const bs=dashBoards();
+  if(bs.some(b=>b.id===NEP_ID)){if(!(UI.dash&&UI.dash.nep))dashBoardSet({nep:1});return;}
   dashBoardSet({boards:[...bs,{id:NEP_ID,n:"New Era +",w:nepW()}],cur:NEP_ID,nep:1});DSEEN.clear();}
 {const _rr=renderRosters;renderRosters=function(){if(nav==="dash"&&!DASH_DRAG&&!DASH_EDIT)try{nepAdd();}catch(e){}return _rr.apply(this,arguments);};}
 {const _dv=dashView;dashView=function(){const h=_dv.apply(this,arguments);return dashCur()===NEP_ID?h.replace('<div class="dash','<div class="dash dnep'):h;};}
