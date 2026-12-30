@@ -4,6 +4,8 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.08",date:"2026-12-30",title:"Accuracy saving starts today",notes:[
+    ["435","Change","Saving each morning's numbers for Analytics › Accuracy starts today, December 30, 2026, instead of January 1, so there's more to grade. The tab says when saving started."]]},
   {v:"3.07",date:"2026-12-30",title:"Sort your roster by a stat",notes:[
     ["434","New","My Team and Matchup › Players: tap a stat header (AST, PTS, FG% ...) to sort players by it, highest on top. Tap it again for lowest on top, and a third time to go back to lineup order. Works on Today, Week, Season and Proj, and players stay in their Starters, Bench and IR groups. Idea from Hersh."]]},
   {v:"3.06",date:"2026-12-30",title:"Accuracy saved each morning",notes:[
