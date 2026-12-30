@@ -155,7 +155,7 @@ function pwRange(k){const c=CAL[k-1];if(!c)return "";try{return `${fmtDay(c[1])}
 // what changed on a roster between two mornings, biggest first
 function pwRosterDiff(T,d0,d1){const A={},B={};pwRoster(T,d0).forEach(r=>A[r.n]=r);pwRoster(T,d1).forEach(r=>B[r.n]=r);
   const out=[],cnt=r=>r&&r.top&&!r.out?r.z:0;new Set([...Object.keys(A),...Object.keys(B)]).forEach(n=>{const x=A[n],y=B[n],dv=cnt(y)-cnt(x);
-    let w;if(!x)w="added";else if(!y)w=x.out?"dropped (was out)":"dropped";else if(y.out&&!x.out)w="now out";else if(x.out&&!y.out)w="back from injury";
+    let w;if(!x)w="added";else if(!y)w=x.out?"dropped (was out)":"dropped";else if(y.out&&!x.out)w="now out"+(isFinite(y.back)&&y.back<=SEASON_END&&d1>=TODAY?`, back ${fmtDay(y.back)}`:d1>=TODAY?", no return date":"");else if(x.out&&!y.out)w="back from injury";
     else if(Math.abs(dv)<.05)return;else w=y.top&&!x.top?"into the top 10":x.top&&!y.top?"out of the top 10":dv>0?"playing better":"playing worse";
     if(Math.abs(dv)<.05&&(w==="added"||w==="dropped"))w+=" (bench)";out.push({n,w,dv});});
   return out.sort((p,q)=>Math.abs(q.dv)-Math.abs(p.dv));}
