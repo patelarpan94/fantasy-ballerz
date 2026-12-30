@@ -62,7 +62,7 @@ function acsDoc(){const n=weekOf(TODAY)[0],ds=weekDaysAll(n),sv=DAYS;let m=[];
   DAYS=ds;try{m=(W[n]||[]).filter(([a,b])=>TEAMS[a]&&TEAMS[b]).map(([a,b])=>{const A=fcProj(a),B=fcProj(b);
     return [a,b,acsR(winProb(A,B),4),CATS.map(c=>acsR(typeof catP==="function"?catP(A,B,c):.5,3)),A.fin.slice(0,10).map(v=>acsR(v)),B.fin.slice(0,10).map(v=>acsR(v))];});}finally{DAYS=sv;}
   const dtd={};Object.values(TEAMS).forEach(T=>T.P.forEach(p=>{if(p.sl[TODAY]==null||!gameOn(p.t,TODAY))return;const st=INJ[p.n];if(st!=="DAY_TO_DAY"&&st!=="OUT")return;
-    const i=playInfo(p.n,TODAY);if(st==="OUT"&&i.p===0)return;dtd[p.n]=[acsR(i.p,2),i.w||st];}));
+    const i=playInfo(p.n,TODAY);if(!(i.p>0&&i.p<1))return;dtd[p.n]=[acsR(i.p,2),i.w||st];}));
   let po=null;try{const o=typeof dPlayoffOdds==="function"&&n<=regWeeks()?dPlayoffOdds():null;if(o&&o.rows)po=Object.fromEntries(o.rows.map(r=>[r.id,acsR(r.p,3)]));}catch(e){}
   let pr=null;try{pr=typeof powerRows==="function"?powerRows().map(r=>r.x):null;}catch(e){}
   return {season:SEASON,sp:TODAY,n,at:Date.now(),pre:acsPre(),m,dtd,po,pr};}

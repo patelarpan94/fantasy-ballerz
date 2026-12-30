@@ -4,6 +4,11 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.06",date:"2026-12-30",title:"Accuracy saved each morning",notes:[
+    ["430","New","Starting January 1, 2027, the app saves what it really shows each morning before the first tip-off: every matchup's win chance, category chances and projected totals, the chances given to day-to-day players, playoff chances and the power ranking order. Any logged-in app saves them, so nothing extra to do."],
+    ["431","New","The Win-the-week planner's plan is saved too (win chance with and without its moves, and the moves) whenever someone logged in opens it, for that team and day."],
+    ["432","New","Analytics › Accuracy › Saved each morning grades those saved numbers exactly as they were shown, not a replay: win chance and category chances, did day-to-day players really play (by chance and by injury note), the planner's picks and whether teams that made them won, power rankings, and playoff chances once the regular season ends. It says when saving started (January 1, 2027) for future reference."],
+    ["433","Change","The Accuracy tab leads with the saved grades; the replay of every finished matchup stays below it."]]},
   {v:"3.05",date:"2026-12-30",title:"App accuracy",notes:[
     ["426","New","Analytics › Accuracy: how right the app has been. Past projections weren't saved, so every finished matchup is replayed morning by morning with only what was known that morning (box scores so far, that day's rosters and lineups, the same player projections and win-chance math) and checked against the final result. Win chance: how often the favorite won, a sure-and-right score, \"When the app said 70–80%, the favorite won …\", how it sharpens day by day, and every matchup with the app's call, Right, Wrong or Upset, from the first morning, halfway or the last morning, for all teams or yours."],
     ["427","New","Accuracy › Categories: how often each category was called right on the first morning and halfway, how far each team's projected totals were from the real ones (and whether they run too high or too low), and how often Safe, Leaning and Toss-up categories were really won."],
