@@ -4,6 +4,10 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.13",date:"2026-12-30",title:"New Era + is the standard dashboard",notes:[
+    ["447","Fix","Win plan on the Dashboard follows the team picked at the top, like Chances does, and its words fit when it's another team. A week that almost never ends in a loss shows n/a instead of –%."],
+    ["448","Change","The Playoff chances button on the Dashboard is bigger and sits on the left, so it's easy to spot."],
+    ["449","Change","New Era + is now everyone's standard dashboard and the basic Home board is gone from the list. Anyone's own extra boards stay. A customized Home layout is kept in their saved settings, just not shown."]]},
   {v:"3.12",date:"2026-12-30",title:"Playoff chances from the Dashboard",notes:[
     ["446","New","Every Dashboard board has a Playoff chances button above the tiles. It shows the picked team's chance and opens Analytics › Playoff chances to see why it moved."]]},
   {v:"3.11",date:"2026-12-30",title:"Playoff chances count more",notes:[

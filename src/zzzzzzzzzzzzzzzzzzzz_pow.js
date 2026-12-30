@@ -270,7 +270,15 @@ DW.sv.desc="Your own team, week by week: every matchup you have left rated must-
 const PW_WHAT={po:"<b>Chances</b> = the whole league. Every team's chance to make the top {P}, and where you're likely to finish. Your % is the same as on the Win plan.",
   sv:"<b>Win plan</b> = your weeks. Which matchups left matter most for you and how to play each one. Your playoff % is the same as on Chances."};
 const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</p>`;
-{const _v=DW.sv.view;DW.sv.view=function(w,T){const h=_v.apply(this,arguments);let P="";try{P=Math.min(+L.playoffTeams||4,Object.keys(TEAMS).length);}catch(e){}return pwWhat("sv",P)+h;};}
+// BUG-447: Win plan follows the team picked at the top, like Chances (BUG-445); words fit another team; "–%" explained
+{const _v=DW.sv.view;DW.sv.view=function(w,T0){const T=TEAMS[cur]?+cur:T0;let h=_v.call(this,w,T);
+  try{h=h.replace(/(\d+)% \/ –%/g,'$1% / <abbr class="pw-na" title="Almost no runs lose this week, so there is no number for a loss">n/a</abbr>').replace(/–% \/ (\d+)%/g,'<abbr class="pw-na" title="Almost no runs win this week, so there is no number for a win">n/a</abbr> / $1%');
+    if(T!==myTeamNum()&&TEAMS[T]){const n=esc(TEAMS[T].name);
+      h=h.replace("You're all but in. Use the weeks left to set up your playoff roster.",`${n} is all but in.`).replace("The playoffs are a long shot. Win now and you climb back in.",`The playoffs are a long shot for ${n}. Wins now are the way back in.`)
+        .replace(" Your biggest is "," The biggest is ").replace("Your playoff schedule looks fine. Nothing urgent.","The playoff schedule looks fine. Nothing urgent.");
+      h=`<p class="dsm muted pw-who">Showing <b>${n}</b>, the team picked at the top.</p>`+h;}}catch(e){}
+  return wpSvWhat(h);};}
+function wpSvWhat(h){let P="";try{P=Math.min(+L.playoffTeams||4,Object.keys(TEAMS).length);}catch(e){}return pwWhat("sv",P)+h;}
 // the tile: what it is, how much it moved this week, and a way to see why
 {const _v=DW.po.view;DW.po.view=function(w,T0){const T=TEAMS[cur]?+cur:T0;let h=_v.call(this,w,T);/* BUG-445: the team picked at the top */try{h=h.replace(/Each simulation plays every remaining matchup category by category: this week from current projections, later weeks from each roster's strength\. Ties are split at random\./,
     "Each simulated season plays every matchup left category by category: this week from the matchup card, later weeks from each roster's projected week (NBA games that week, injury returns), with every team given its own luck for the season. Ties are split at random.");
@@ -299,8 +307,8 @@ const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</
 .pw-t small .ok{color:var(--win)}.pw-t small .bad{color:var(--loss)}
 .pw-tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.pw-tl .bad{color:var(--loss);font-weight:800}.pw-tl .ok{color:var(--win);font-weight:800}
 `;document.head.appendChild(s);}
-// BUG-446: quick link from every Dashboard board to Analytics › Playoff chances (team = the one picked at the top)
-{const _dv=dashView;dashView=function(){let h=_dv.apply(this,arguments);try{if(!L||DASH_EDIT)return h;const T=dashT(),i=h.indexOf('<div class="dgrid"');if(!TEAMS[T]||i<0)return h;
+// BUG-446/448: quick link (bigger since 3.13) from every Dashboard board to Analytics › Playoff chances (team = the one picked at the top)
+{const _dv=dashView;dashView=function(){let h=_dv.apply(this,arguments);try{if(!L||DASH_EDIT)return h;const T=TEAMS[cur]?+cur:dashT(),i=h.indexOf('<div class="dgrid"');if(!TEAMS[T]||i<0)return h;
   let pct="";try{const o=dPlayoffOdds(),m=o&&o.rows.find(x=>x.id===T);if(m)pct=` <b>${m.p>=.995?">99":m.p<=.005&&m.p>0?"<1":Math.round(m.p*100)}%</b>`;}catch(e){}
   h=h.slice(0,i)+`<div class="pw-ql"><button class="btn ghost sm" data-pw="go:${T}" aria-label="Open Playoff chances for ${esc(TEAMS[T].name)}">🏆 Playoff chances${pct} · why it moved ›</button></div>`+h.slice(i);}catch(e){}return h;};}
-{const s=document.createElement("style");s.textContent=`.pw-ql{display:flex;justify-content:flex-end;margin:2px 0 8px}.pw-ql .btn b{margin-left:2px}`;document.head.appendChild(s);}
+{const s=document.createElement("style");s.textContent=`.pw-ql{display:flex;margin:4px 0 14px}.pw-ql .btn{font-size:.95rem;font-weight:600;padding:9px 16px;border-radius:999px;border:1.5px solid var(--accent,#6aa0ff)!important}.pw-ql .btn b{margin-left:2px}.pw-na{text-decoration:none;cursor:help}`;document.head.appendChild(s);}

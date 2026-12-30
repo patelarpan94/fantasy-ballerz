@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230232343", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230233032", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -4557,6 +4557,10 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.13",date:"2026-12-30",title:"New Era + is the standard dashboard",notes:[
+    ["447","Fix","Win plan on the Dashboard follows the team picked at the top, like Chances does, and its words fit when it's another team. A week that almost never ends in a loss shows n/a instead of –%."],
+    ["448","Change","The Playoff chances button on the Dashboard is bigger and sits on the left, so it's easy to spot."],
+    ["449","Change","New Era + is now everyone's standard dashboard and the basic Home board is gone from the list. Anyone's own extra boards stay. A customized Home layout is kept in their saved settings, just not shown."]]},
   {v:"3.12",date:"2026-12-30",title:"Playoff chances from the Dashboard",notes:[
     ["446","New","Every Dashboard board has a Playoff chances button above the tiles. It shows the picked team's chance and opens Analytics › Playoff chances to see why it moved."]]},
   {v:"3.11",date:"2026-12-30",title:"Playoff chances count more",notes:[
@@ -8059,11 +8063,13 @@ const DW={};   // widget kinds: {name, desc, def size, multi, opts(w) -> html | 
 const DASH_DEF=[["mu","w"],["lu","s"],["tr","s"],["nw","w"],["fa","s"],["st","s"],["gm","w"],["wl","s"],["ch","s"],["sc","s",{c:""}]];
 let DASH_EDIT=false,DASH_DRAG=null;
 // 2.32: more than one dashboard. "main" lives in UI.dash.w as before; extra ones in UI.dash.boards [{id,n,w}], the open one in UI.dash.cur
-const dashCur=()=>(UI.dash&&UI.dash.cur)||"main";
+// 3.13 (BUG-449): New Era + is the standard board; the basic "main" board is hidden (its saved layout UI.dash.w is kept, not erased)
+const dashCur=()=>{const c=UI.dash&&UI.dash.cur;return c&&c!=="main"&&(c==="nep"||dashBoards().some(b=>b.id===c))?c:"nep";};
+let DASH_NEPV=null;const dashNepV=()=>DASH_NEPV||(DASH_NEPV=nepW().map((w,i)=>({...w,id:"nv"+i})));
 const dashBoards=()=>UI.dash&&Array.isArray(UI.dash.boards)?UI.dash.boards:[];
 // the starting dashboard: the commissioner's league default if set (L.dashDef, same [k,s,o] shape), else the built-in one
 const dashDefW=()=>{const d=typeof L==="object"&&L&&Array.isArray(L.dashDef)&&L.dashDef.length?L.dashDef:DASH_DEF;return d.filter(x=>Array.isArray(x)).map(([k,s,o],i)=>({id:"d"+i,k,s,o:o?{...o}:{}}));};
-const dashW=()=>{const c=dashCur();if(c!=="main"){const b=dashBoards().find(x=>x.id===c);if(b)return Array.isArray(b.w)?b.w:[];}const d=UI.dash&&Array.isArray(UI.dash.w)?UI.dash.w:null;return d||dashDefW();};
+const dashW=()=>{const c=dashCur();if(c!=="main"){const b=dashBoards().find(x=>x.id===c);if(b)return Array.isArray(b.w)?b.w:[];}if(c==="nep")return dashNepV();const d=UI.dash&&Array.isArray(UI.dash.w)?UI.dash.w:null;return d||dashDefW();};
 const dashT=()=>myTeamNum()||(TEAMS[cur]?cur:0);
 function dashSet(w,extra){const c=dashCur(),bs=dashBoards();
   if(w&&c!=="main"&&bs.some(b=>b.id===c)){UI={...UI,dash:{...(UI.dash||{}),...(extra||{}),boards:bs.map(b=>b.id===c?{...b,w}:b)}};}
@@ -8190,7 +8196,7 @@ document.addEventListener("click",e=>{let b;
   if((b=e.target.closest("[data-dsz]"))){const w=dashW().map(x=>x.id===b.dataset.dwid?{...x,s:b.dataset.dsz}:x);dashSet(w);dashDraw();return;}
   if((b=e.target.closest("[data-ddel]"))){const w=dashW().filter(x=>x.id!==b.dataset.ddel);dashSet(w);dashDraw();return;}
   if((b=e.target.closest("[data-dopt]"))){dashOpts(b.dataset.dopt);return;}
-  if((b=e.target.closest("[data-dreset]"))){if(!confirm("Put this dashboard back to the default widgets? Your watchlist stays."))return;if(dashCur()!=="main"){dashSet(dashDefW());}else{const d={...(UI.dash||{})};delete d.w;UI={...UI,dash:d};uiSave();}dashDraw();toast("Dashboard back to the default");return;}
+  if((b=e.target.closest("[data-dreset]"))){if(!confirm("Put this dashboard back to the default widgets? Your watchlist stays."))return;if(dashCur()==="nep"){dashSet(nepW());}else if(dashCur()!=="main"){dashSet(dashDefW());}else{const d={...(UI.dash||{})};delete d.w;UI={...UI,dash:d};uiSave();}dashDraw();toast("Dashboard back to the default");return;}
   if((b=e.target.closest("[data-dsccat]"))){const id=b.closest("[data-doptid]").dataset.doptid,w=dashW().map(x=>x.id===id?{...x,o:{...x.o,c:b.dataset.dsccat}}:x);dashSet(w);dashOpts(id);dashDraw();return;}
   if((b=e.target.closest("[data-dwadd]"))){const i=$("#dwIn"),n=Object.keys(DIR).find(x=>x.toLowerCase()===String(i.value).trim().toLowerCase());if(!n)return toast("Pick a player from the list");const ws=dashWatch();if(!ws.includes(n))dashWatchSet([...ws,n]);const id=b.closest("[data-doptid]").dataset.doptid;dashOpts(id);toast(`Watching ${n}`);return;}
   if((b=e.target.closest("[data-dwdel]"))){dashWatchSet(dashWatch().filter(x=>x!==b.dataset.dwdel));const id=b.closest("[data-doptid]").dataset.doptid;dashOpts(id);return;}
@@ -8806,11 +8812,11 @@ html.arp .dtmc{border-radius:12px}html.arp .dgr{border-radius:50%;box-shadow:0 6
 // the default for a team manager: score, lineup, what to do today
 DASH_DEF.splice(0,DASH_DEF.length,["mu","w"],["lu","s"],["sw","s"],["wp","w"],["ij","s"],["gl","w"],["fa","s"],["sm","w"],["tr","s"],["cd","s"]);
 const DASH_MAXB=6;
-const dashBName=()=>{const c=dashCur();return c==="main"?((UI.dash&&UI.dash.n)||"Home"):(dashBoards().find(b=>b.id===c)||{}).n||"Dashboard";};
+const dashBName=()=>{const c=dashCur();return c==="main"?((UI.dash&&UI.dash.n)||"Home"):(dashBoards().find(b=>b.id===c)||{}).n||(c==="nep"?"New Era +":"Dashboard");};
 function dashBoardSet(patch){UI={...UI,dash:{...(UI.dash||{}),...patch}};uiSave();}
 function dashGoBoard(id,dir){if(id===dashCur())return;DSEEN.clear();dashBoardSet({cur:id});dashDraw();
   const g=$("#dgrid");if(g&&dir&&!dReduce())g.animate([{transform:`translateX(${dir*40}px)`,opacity:.2},{transform:"none",opacity:1}],{duration:260,easing:"cubic-bezier(.3,.7,.2,1)"});}
-const dashAllBoards=()=>[{id:"main",n:(UI.dash&&UI.dash.n)||"Home"},...dashBoards()];
+const dashAllBoards=()=>{const bs=dashBoards();return bs.some(b=>b.id==="nep")?bs:[{id:"nep",n:"New Era +"},...bs];};
 
 /* ---- alerts: things that need the manager now ---- */
 function dashAlerts(T){const out=[];if(!T||!TEAMS[T]||!L)return out;const sp=TODAY,P=TEAMS[T].P;
@@ -8833,7 +8839,7 @@ function dashChrome(){const who=prefKey(),T=dashT(),c=dashCur(),bs=dashAllBoards
   const chips=`<div class="dboards" role="tablist" aria-label="Your dashboards">${bs.map(b=>`<button role="tab" class="dbc" data-dboard="${esc(b.id)}" aria-selected="${b.id===c}">${esc(b.n)}</button>`).join("")}
     ${who&&bs.length<DASH_MAXB?`<button class="dbc add" data-dbnew title="New dashboard">+ New</button>`:""}<span class="dbsp"></span>
     ${who?`<button class="btn ghost sm" data-dshare title="Share this layout">↗ Share</button>`:""}</div>`;
-  const ed=DASH_EDIT?`<div class="dbedit"><span class="muted">This dashboard:</span><button class="btn ghost sm" data-dbren>Rename</button>${c!=="main"?`<button class="btn ghost sm" data-dbdel>Delete</button>`:""}
+  const ed=DASH_EDIT?`<div class="dbedit"><span class="muted">This dashboard:</span><button class="btn ghost sm" data-dbren>Rename</button>${c!=="main"&&c!=="nep"?`<button class="btn ghost sm" data-dbdel>Delete</button>`:""}
     ${isCommish()?`<button class="btn ghost sm" data-dleague>★ Make league default</button>${L&&L.dashDef?`<button class="btn ghost sm" data-dleagueoff>Clear league default</button>`:""}`:""}</div>`:"";
   const live=`<p class="dlivep">${dLiveOn()?`<i class="dlive"></i><b>Live</b> · updates every 30 seconds`:`Updates on its own`}<span class="muted"> · ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></p>`;
   const alerts=al.length?`<ul class="dalerts" role="list">${al.map(a=>`<li class="${a.lv}"><span>${a.lv==="bad"?"⚠":"●"}</span><span>${esc(a.t)}</span>${a.act?`<button class="btn sm" data-dauto="${a.act}">Fix now</button><button class="btn ghost sm" data-dgo="${a.go[0]}">Open</button>`:`<button class="btn sm${a.lv==="bad"?"":" ghost"}" data-dgo="${a.go[0]}${a.go[1]?":"+a.go[1]:""}">Fix ›</button>`}</li>`).join("")}</ul>`:"";
@@ -8872,7 +8878,7 @@ document.addEventListener("click",e=>{let b;
   if((b=e.target.closest("[data-dbnew]"))){const n=prompt("Name your new dashboard (for example Game night):","");if(n==null)return;if(dashAddBoard(n.trim()||"Dashboard",[])){DASH_EDIT=true;dashDraw();dashCatalog();}return;}
   if((b=e.target.closest("[data-dbren]"))){const n=prompt("Rename this dashboard:",dashBName());if(n==null||!n.trim())return;const c=dashCur();
     if(c==="main")dashBoardSet({n:n.trim().slice(0,24)});else dashBoardSet({boards:dashBoards().map(x=>x.id===c?{...x,n:n.trim().slice(0,24)}:x)});dashDraw();return;}
-  if((b=e.target.closest("[data-dbdel]"))){const c=dashCur();if(c==="main"||!confirm(`Delete the ${dashBName()} dashboard?`))return;dashBoardSet({boards:dashBoards().filter(x=>x.id!==c),cur:"main"});DSEEN.clear();dashDraw();toast("Dashboard deleted");return;}
+  if((b=e.target.closest("[data-dbdel]"))){const c=dashCur();if(c==="main"||c==="nep"||!confirm(`Delete the ${dashBName()} dashboard?`))return;dashBoardSet({boards:dashBoards().filter(x=>x.id!==c),cur:"main"});DSEEN.clear();dashDraw();toast("Dashboard deleted");return;}
   if((b=e.target.closest("[data-dshare]"))){const link=dashShareLink();
     openSheet(`Share ${dashBName()}`,`<p>Anyone in the league who opens this link gets a copy of this dashboard's layout as a new dashboard. They see their own team's numbers, not yours.</p>
       <input class="dshl" id="dshIn" readonly value="${esc(link)}" aria-label="Share link"><div class="sheetacts">${navigator.share?`<button class="btn ghost" data-dshsend>Send…</button>`:""}<button class="btn" data-dshcopy>Copy link</button></div>`);
@@ -9476,8 +9482,9 @@ DW.tc={name:"Trophy case",desc:"Every weekly award your team has won this season
 /* ---- the board ---- */
 const NEP_DEF=[["xa","f"],["lt","f"],["hd","f",{t:"Win the week"}],["mw","w"],["ct","s"],["pf","w"],["ef","s"],["hd","f",{t:"Your squad"}],["tl","w"],["cd","s"],["wc","w"],["hc","s"],["hd","f",{t:"Around the league"}],["ls","w"],["tc","s"],["bw","s"],["sw","s"],["bp","w"]];
 const nepW=()=>NEP_DEF.map(([k,s,o],i)=>({id:"n"+i+Math.random().toString(36).slice(2,6),k,s,o:o?{...o}:{}}));
-function nepAdd(){if(!prefKey()||(UI.dash&&UI.dash.nep))return;const bs=dashBoards();
-  if(bs.some(b=>b.id===NEP_ID)){dashBoardSet({nep:1});return;}if(bs.length+1>=DASH_MAXB){dashBoardSet({nep:1});return;}
+// BUG-449: every login gets the New Era + board (it is the standard one now), even one that had removed it or was at the board limit
+function nepAdd(){if(!prefKey())return;const bs=dashBoards();
+  if(bs.some(b=>b.id===NEP_ID)){if(!(UI.dash&&UI.dash.nep))dashBoardSet({nep:1});return;}
   dashBoardSet({boards:[...bs,{id:NEP_ID,n:"New Era +",w:nepW()}],cur:NEP_ID,nep:1});DSEEN.clear();}
 {const _rr=renderRosters;renderRosters=function(){if(nav==="dash"&&!DASH_DRAG&&!DASH_EDIT)try{nepAdd();}catch(e){}return _rr.apply(this,arguments);};}
 {const _dv=dashView;dashView=function(){const h=_dv.apply(this,arguments);return dashCur()===NEP_ID?h.replace('<div class="dash','<div class="dash dnep'):h;};}
@@ -14487,7 +14494,15 @@ DW.sv.desc="Your own team, week by week: every matchup you have left rated must-
 const PW_WHAT={po:"<b>Chances</b> = the whole league. Every team's chance to make the top {P}, and where you're likely to finish. Your % is the same as on the Win plan.",
   sv:"<b>Win plan</b> = your weeks. Which matchups left matter most for you and how to play each one. Your playoff % is the same as on Chances."};
 const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</p>`;
-{const _v=DW.sv.view;DW.sv.view=function(w,T){const h=_v.apply(this,arguments);let P="";try{P=Math.min(+L.playoffTeams||4,Object.keys(TEAMS).length);}catch(e){}return pwWhat("sv",P)+h;};}
+// BUG-447: Win plan follows the team picked at the top, like Chances (BUG-445); words fit another team; "–%" explained
+{const _v=DW.sv.view;DW.sv.view=function(w,T0){const T=TEAMS[cur]?+cur:T0;let h=_v.call(this,w,T);
+  try{h=h.replace(/(\d+)% \/ –%/g,'$1% / <abbr class="pw-na" title="Almost no runs lose this week, so there is no number for a loss">n/a</abbr>').replace(/–% \/ (\d+)%/g,'<abbr class="pw-na" title="Almost no runs win this week, so there is no number for a win">n/a</abbr> / $1%');
+    if(T!==myTeamNum()&&TEAMS[T]){const n=esc(TEAMS[T].name);
+      h=h.replace("You're all but in. Use the weeks left to set up your playoff roster.",`${n} is all but in.`).replace("The playoffs are a long shot. Win now and you climb back in.",`The playoffs are a long shot for ${n}. Wins now are the way back in.`)
+        .replace(" Your biggest is "," The biggest is ").replace("Your playoff schedule looks fine. Nothing urgent.","The playoff schedule looks fine. Nothing urgent.");
+      h=`<p class="dsm muted pw-who">Showing <b>${n}</b>, the team picked at the top.</p>`+h;}}catch(e){}
+  return wpSvWhat(h);};}
+function wpSvWhat(h){let P="";try{P=Math.min(+L.playoffTeams||4,Object.keys(TEAMS).length);}catch(e){}return pwWhat("sv",P)+h;}
 // the tile: what it is, how much it moved this week, and a way to see why
 {const _v=DW.po.view;DW.po.view=function(w,T0){const T=TEAMS[cur]?+cur:T0;let h=_v.call(this,w,T);/* BUG-445: the team picked at the top */try{h=h.replace(/Each simulation plays every remaining matchup category by category: this week from current projections, later weeks from each roster's strength\. Ties are split at random\./,
     "Each simulated season plays every matchup left category by category: this week from the matchup card, later weeks from each roster's projected week (NBA games that week, injury returns), with every team given its own luck for the season. Ties are split at random.");
@@ -14516,11 +14531,11 @@ const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</
 .pw-t small .ok{color:var(--win)}.pw-t small .bad{color:var(--loss)}
 .pw-tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.pw-tl .bad{color:var(--loss);font-weight:800}.pw-tl .ok{color:var(--win);font-weight:800}
 `;document.head.appendChild(s);}
-// BUG-446: quick link from every Dashboard board to Analytics › Playoff chances (team = the one picked at the top)
-{const _dv=dashView;dashView=function(){let h=_dv.apply(this,arguments);try{if(!L||DASH_EDIT)return h;const T=dashT(),i=h.indexOf('<div class="dgrid"');if(!TEAMS[T]||i<0)return h;
+// BUG-446/448: quick link (bigger since 3.13) from every Dashboard board to Analytics › Playoff chances (team = the one picked at the top)
+{const _dv=dashView;dashView=function(){let h=_dv.apply(this,arguments);try{if(!L||DASH_EDIT)return h;const T=TEAMS[cur]?+cur:dashT(),i=h.indexOf('<div class="dgrid"');if(!TEAMS[T]||i<0)return h;
   let pct="";try{const o=dPlayoffOdds(),m=o&&o.rows.find(x=>x.id===T);if(m)pct=` <b>${m.p>=.995?">99":m.p<=.005&&m.p>0?"<1":Math.round(m.p*100)}%</b>`;}catch(e){}
   h=h.slice(0,i)+`<div class="pw-ql"><button class="btn ghost sm" data-pw="go:${T}" aria-label="Open Playoff chances for ${esc(TEAMS[T].name)}">🏆 Playoff chances${pct} · why it moved ›</button></div>`+h.slice(i);}catch(e){}return h;};}
-{const s=document.createElement("style");s.textContent=`.pw-ql{display:flex;justify-content:flex-end;margin:2px 0 8px}.pw-ql .btn b{margin-left:2px}`;document.head.appendChild(s);}
+{const s=document.createElement("style");s.textContent=`.pw-ql{display:flex;margin:4px 0 14px}.pw-ql .btn{font-size:.95rem;font-weight:600;padding:9px 16px;border-radius:999px;border:1.5px solid var(--accent,#6aa0ff)!important}.pw-ql .btn b{margin-left:2px}.pw-na{text-decoration:none;cursor:help}`;document.head.appendChild(s);}
 /* ============================================================================
    3.10 (BUG-441, Arp 2026-12-30 picked it from the accuracy review): the games race.
    Replaying every finished matchup, the team that started more games won most of
