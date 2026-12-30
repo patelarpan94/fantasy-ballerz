@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycbyjnhCF002TeeWcwGzjwcXlT0F8mL_mr8eY2_uXvElZmW967dorBqzBNUffHoXiGmx6/exec", "env": "live", "build": "20261230175321", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/live"};var DF_ASSETS="";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycbyjnhCF002TeeWcwGzjwcXlT0F8mL_mr8eY2_uXvElZmW967dorBqzBNUffHoXiGmx6/exec", "env": "live", "build": "20261230175439", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/live"};var DF_ASSETS="";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -4553,6 +4553,8 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.08",date:"2026-12-30",title:"Accuracy saving starts today",notes:[
+    ["435","Change","Saving each morning's numbers for Analytics › Accuracy starts today, December 30, 2026, instead of January 1, so there's more to grade. The tab says when saving started."]]},
   {v:"3.07",date:"2026-12-30",title:"Sort your roster by a stat",notes:[
     ["434","New","My Team and Matchup › Players: tap a stat header (AST, PTS, FG% ...) to sort players by it, highest on top. Tap it again for lowest on top, and a third time to go back to lineup order. Works on Today, Week, Season and Proj, and players stay in their Starters, Bench and IR groups. Idea from Hersh."]]},
   {v:"3.06",date:"2026-12-30",title:"Accuracy saved each morning",notes:[
@@ -13895,7 +13897,7 @@ function acCtx(){const ids=new Set(Object.keys(TEAMS).map(Number));
   return {cats:CATS,weeks:WEEKS.filter(w=>(W[w[0]]||[]).length),pairs:n=>(W[n]||[]).filter(([a,b])=>ids.has(+a)&&ids.has(+b)),team:T=>TEAMS[T],
     game:(t,sp)=>!!gameOn(t,sp),pj:n=>{const D=DIR[n];return D&&D.pj?pgLine(D.pj):null;},lines:n=>DAYLINES[n]||{},hasDay:sp=>!!STATS[sp],
     today:TODAY,wp:(a,b)=>winProb(a,b),cp:(a,b,c)=>typeof catP==="function"?catP(a,b,c):.5,val,h2h};}
-let AC_C=null;const AC_START_TXT0="January 1, 2027";const AC={f:"all",w:"start"};
+let AC_C=null;const AC_START_TXT0="December 30, 2026";const AC={f:"all",w:"start"};
 try{Object.assign(AC,JSON.parse(localStorage.getItem("dfAcc")||"{}"));}catch(e){}
 const saveAC=()=>{try{localStorage.setItem("dfAcc",JSON.stringify({f:AC.f,w:AC.w}));}catch(e){}};
 // the replay is worked out once per data change
@@ -14021,7 +14023,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ac]");if(!
 /* ============================================================================
    3.06 (BUG-430..433) Accuracy › Saved each morning (Arp 2026-12-30: "lets do that and do it from 1st of 2027.
    Also make a note of when it started grading for future reference in the app").
-   From Jan 1, 2027 (day AC_START) the app saves what it really showed each morning, so those numbers can be
+   From Dec 30, 2026 (day AC_START; first planned for Jan 1, 2027) the app saves what it really showed each morning, so those numbers can be
    graded exactly instead of replayed:
      acc/<season>_d<day>          every matchup's win chance, category chances and projected totals, the
                                   day-to-day chances of rostered players with a game that day, playoff chances
@@ -14032,8 +14034,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ac]");if(!
    only a day with nothing saved yet gets one, marked late). New collections, no server change.
    The grading block (ACS ENGINE) has no DOM and is tested in tools/test_acc.js.
    ============================================================================ */
-const AC_START=74;   // Fri Jan 1, 2027 (day 1 = Tue Oct 20, 2026)
-const AC_START_TXT="January 1, 2027";
+const AC_START=72;   // Wed Dec 30, 2026 (day 1 = Tue Oct 20, 2026); Arp moved it up from Jan 1 ("i dont mind extra data")
+const AC_START_TXT="December 30, 2026";
 
 /* ---- ACS ENGINE ---- */
 const acsR=(v,d=1)=>Math.round(v*10**d)/10**d;
