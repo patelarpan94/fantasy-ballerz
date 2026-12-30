@@ -157,7 +157,7 @@ function pwRosterDiff(T,d0,d1){const A={},B={};pwRoster(T,d0).forEach(r=>A[r.n]=
   const out=[],cnt=r=>r&&r.top&&!r.out?r.z:0;new Set([...Object.keys(A),...Object.keys(B)]).forEach(n=>{const x=A[n],y=B[n],dv=cnt(y)-cnt(x);
     let w;if(!x)w="added";else if(!y)w=x.out?"dropped (was out)":"dropped";else if(y.out&&!x.out)w="now out"+(isFinite(y.back)&&y.back<=SEASON_END&&d1>=TODAY?`, back ${fmtDay(y.back)}`:d1>=TODAY?", no return date":"");else if(x.out&&!y.out)w="back from injury";
     else if(Math.abs(dv)<.05)return;else w=y.top&&!x.top?"into the top 10":x.top&&!y.top?"out of the top 10":dv>0?"playing better":"playing worse";
-    if(Math.abs(dv)<.05&&(w==="added"||w==="dropped"))w+=" (bench)";out.push({n,w,dv});});
+    if(Math.abs(dv)<.05&&(w==="added"||w==="dropped"))w+=", bench";out.push({n,w,dv});});
   return out.sort((p,q)=>Math.abs(q.dv)-Math.abs(p.dv));}
 function pwFactorText(f,W0,T){const C=pwData(),X=C.X,k=W0.k,me=myTeamNum();
   if(f.kind==="m"){const {a,b}=f,w0=pwWin(pwPs(X,X.tot(a,k,W0.e0.day),X.tot(b,k,W0.e0.day)));
@@ -167,7 +167,7 @@ function pwFactorText(f,W0,T){const C=pwData(),X=C.X,k=W0.k,me=myTeamNum();
       const pv=a===T||b===T?T:win||a,pw=pv===a?w0:1-w0;
       return {t,sub:`${pv===me?"You were":esc(TEAMS[pv].name)+" was"} given ${Math.round(pw*100)}% to win it at the start of the week${up?" (an upset)":""}`};}
     const lv=X.LV[a+":"+b],w1=lv?pwWin(lv.ps):w0,me1=a===T?a:b===T?b:a,o=me1===a?b:a,p1=me1===a?w1:1-w1,p0=me1===a?w0:1-w0;
-    let nowS="";try{if(lv){const r=h2h(lv.A.now,lv.B.now);if(r[0]+r[1]>0){const s=me1===a?r:[r[1],r[0],r[2]];nowS=`, ${s[0]}-${s[1]}${s[2]?`-${s[2]}`:""} right now`;}}}catch(e){}
+    let nowS="";try{if(lv){const r=h2h(lv.A.now,lv.B.now);if(r[0]+r[1]>0){const s=me1===a?r:[r[1],r[0],r[2]];const f2=h2h(lv.A.fin,lv.B.fin),q=me1===a?f2:[f2[1],f2[0],f2[2]];nowS=`: ${s[0]}-${s[1]}${s[2]?`-${s[2]}`:""} right now, projected ${q[0]}-${q[1]}${q[2]?`-${q[2]}`:""}`;}}}catch(e){}
     return {t:`${pwNm(me1,me)} vs ${pwNm(o,me)===("You")?"you":pwNm(o,me)} this week${nowS}`,sub:`${pwNm(me1,me)===("You")?"Your":esc(TEAMS[me1].name)+"’s"} chance to win it: ${Math.round(p0*100)}% at the start, ${Math.round(p1*100)}% now`};}
   const dv=f.d[f.t]||0,ev=pwRosterDiff(f.t,W0.e0.day,W0.e1.day);
   const lost=ev.filter(x=>/^(dropped|now out|out of the top)/.test(x.w)).slice(0,3),got=ev.filter(x=>/^(added|back from|into the top)/.test(x.w)).slice(0,3),form=ev.filter(x=>/^playing/.test(x.w)).slice(0,2);
