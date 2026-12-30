@@ -4,6 +4,10 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.09",date:"2026-12-30",title:"Why playoff chances changed",notes:[
+    ["436","New","Analytics › Playoff chances: pick any team and any week to see why its chance to make the playoffs went up or down. Each result that week (or how this week is going so far) and each roster change gets its share in percentage points, and the shares add up to the whole change. Rival results count too: a team you're chasing winning pushes you down. A line shows the team's chance at the start of every week, and a table shows records and chances around the playoff line before and after."],
+    ["437","Fix","Playoff chances no longer jump around when no games have been played. The week in progress always uses the matchup card's numbers (before, it did only if your phone was on the current week), and every run uses the same random draws, so the number only moves when something real changes. The Season win plan now shows the same playoff chance as the tile."],
+    ["438","Fix","Playoff chances are less sure of themselves. Later weeks are projected from each roster's real week (that week's NBA games, injury return dates), with player lines that blend ESPN's projection with the season so far, and each simulated season gives every team its own luck. Before, three teams with the same record got 86%, 3% and 2%. The tile has a Why button that opens the breakdown."]]},
   {v:"3.08",date:"2026-12-30",title:"Accuracy saving starts today",notes:[
     ["435","Change","Saving each morning's numbers for Analytics › Accuracy starts today, December 30, 2026, instead of January 1, so there's more to grade. The tab says when saving started."]]},
   {v:"3.07",date:"2026-12-30",title:"Sort your roster by a stat",notes:[
