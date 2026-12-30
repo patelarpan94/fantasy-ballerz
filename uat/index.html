@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230164925", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230165002", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -10177,7 +10177,7 @@ function dPlanBuild2(T,o){const opp=dOpp(T);if(!opp)return null;
           const top=Math.max(...oth.map(q=>q.b.g)),pk=oth.filter(q=>q.b.g>=top-.08).sort((p,q)=>p.zs-q.zs)[0];b=pk&&(!onL||pk.b.g>onL.g)?pk.b:onL;}}
       if(b){row.best={drop:b.drop,own:b.own,kind:b.kind,e:b.e,cut:b.cut||[]};
       // he has to come off IR, but nobody weaker can make room without costing you: he may be the one to drop
-      if(q.now&&b.drop&&!((DIR[q.n]||{}).rk<=starRk)&&(b.e<=-.25||(b.e<=-.1&&zs(q.n)<zs(b.drop)))){row.self=true;return;}if(b.drop)gone.add(b.drop);bp=b.np;br=b.r;if(b.kind==="open")openL--;}});}
+      if(q.now&&b.drop&&!(DIR[q.n]&&DIR[q.n].rk&&DIR[q.n].rk<=starRk)&&(b.e<=-.25||(b.e<=-.1&&zs(q.n)<zs(b.drop)))){row.self=true;return;}if(b.drop)gone.add(b.drop);bp=b.np;br=b.r;if(b.kind==="open")openL--;}});}
   return {irb,risk,B,opp,days,budget,cap,lim,mode,moves,b0,cur,pB,pA,strat,dl,dAuto,kept:dropC.filter(p=>p.rp&&!plan.drops[p.n]).map(p=>p.n),w0:wp(b0.tot),w1:wp(cur.tot),gain:cur.exp-b0.exp,games:moves.reduce((s,m)=>s+m.games.length,0),regs,plan,o,soft,
     // best free agents with games left, shown when no move helps at all
     top:fa.map(x=>({x,g:days.filter(sp=>sp>=Math.max(TODAY+plLag(),x.w?x.wd:0)&&plays(x,sp)).length})).filter(q=>q.g).slice(0,4)};}
