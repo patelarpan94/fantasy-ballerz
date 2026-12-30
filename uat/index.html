@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230231359", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230231713", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -4557,6 +4557,10 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.11",date:"2026-12-30",title:"Playoff chances count more",notes:[
+    ["442","Change","Playoff chances use the same play chances as the matchup card: players coming back from injury count from their return date (50% for the first game back, 75% that week) and day-to-day players count part of a game."],
+    ["443","New","The app saves each morning's injury report (who's out and when they're due back) from today on. Past weeks in Analytics › Playoff chances then know exactly who was out, and a return date that gets pushed back or moved up shows as its own reason."],
+    ["444","Change","Playoff chances count the pickups each team usually makes: about as many streamed games a week as that team has made this season (mixed with the league's average), into open starting spots, at a typical free agent's line."]]},
   {v:"3.10",date:"2026-12-30",title:"Truer win chances and the games race",notes:[
     ["439","Change","Win chances are less sure early in the matchup. Replaying every finished matchup showed that the first morning's projection misses by about twice what the app allowed for, mostly because of later pickups, and 90%+ favorites won only 8 of 12. Late in the week, leads still firm up as before."],
     ["440","Change","Player projections now blend ESPN's preseason numbers with how each player is really doing. ESPN's share fades as games are played (half and half at 10 games), so the card, the planner, pickup ideas and trade tools all use truer numbers. Replaying past matchups, this called more categories right (PTS 63% to 76%)."],
@@ -14318,15 +14322,46 @@ function pwPG(p,d){const pj=pgLine(p.pj);let ss=null,g=0;const ls=DAYLINES[p.n]|
 let PW_SC={},PW_TC={},PW_NS=10;
 function pwRoster(T,d){const kk=T+":"+d;if(PW_SC[kk])return PW_SC[kk];const now=d>=TODAY,own=now?new Set(rosterNow(T)):null,rows=[];
   (TEAMS[T]?TEAMS[T].P:[]).forEach(p=>{const on=now?own.has(p.n):p.sl&&p.sl[d]!=null;if(!on)return;
-    let back=null;try{if(now){if(INJ[p.n]==="OUT"){const ij=injOf(p.n)||{};back=(ij.r&&typeof spOf==="function"?spOf(ij.r):null)||Infinity;}}else if(acOut(PW_OUTX,p,d))back=d+7;}catch(e){}
-    const pg=pwPG(p,d);rows.push({p,n:p.n,t:p.t,pg,z:pg?zOf(pg):-3,back,out:back!=null&&back>d});});
+    let back=null,src="";try{if(now){if(INJ[p.n]==="OUT"){const ij=injOf(p.n)||{};back=(ij.r&&typeof spOf==="function"?spOf(ij.r):null)||Infinity;}}
+      else{const sv=pwInjOn(d);if(sv){src="saved";if(p.n in sv)back=sv[p.n]||Infinity;}else if(acOut(PW_OUTX,p,d))back=d+7;}}catch(e){}
+    const pg=pwPG(p,d);rows.push({p,n:p.n,t:p.t,pg,z:pg?zOf(pg):-3,back,src,out:back!=null&&back>d});});
   rows.sort((a,b)=>b.z-a.z);const ok=rows.filter(r=>!r.out&&r.pg),top=new Set(ok.slice(0,PW_NS).map(r=>r.n));rows.forEach(r=>r.top=top.has(r.n));
   return PW_SC[kk]=rows;}
 // a roster's category totals for week n as known on day d: each day, the best healthy players with a game fill
 // the starting spots (the Season win plan's way)
-function pwTot(T,n,d){const kk=T+":"+n+":"+d;if(PW_TC[kk])return PW_TC[kk];const rs=pwRoster(T,d).filter(r=>r.pg),tot=new Array(11).fill(0);
-  weekDaysAll(n).forEach(sp=>{if(sp<d)return;let k=0;for(const x of rs){if(k>=PW_NS)break;if(!gameOn(x.t,sp)||(x.back!=null&&sp<x.back))continue;k++;for(let i=0;i<11;i++)tot[i]+=+x.pg[i]||0;}});
+// 3.11: plus the pickups a team usually makes. Each week it streams about pkuRate(T) games (its own habit this
+// season mixed with the league's, from 3.10) into starting spots its roster leaves open that week, at the
+// line of a typical free agent (PW_REPL). Only weeks after the one the point stands in, and never more games than
+// it has open spots.
+let PW_REPL=null;
+function pwRepl(){if(PW_REPL)return PW_REPL;const xs=[];try{Object.values(DIR).forEach(D=>{if(ownerNow(D.n))return;const pg=pwPG({n:D.n,pj:D.pj},TODAY);if(pg)xs.push({pg,z:zOf(pg)});});}catch(e){}
+  xs.sort((a,b)=>b.z-a.z);const top=xs.slice(5,35),t=new Array(11).fill(0);top.forEach(x=>x.pg.forEach((v,i)=>{if(i<11)t[i]+=(+v||0)/top.length;}));
+  return PW_REPL=top.length?t:null;}
+const pwRate=T=>{try{return typeof pkuRate==="function"?Math.max(0,+pkuRate(T)||0):0;}catch(e){return 0;}};
+function pwTot(T,n,d){const kk=T+":"+n+":"+d;if(PW_TC[kk])return PW_TC[kk];const rs=pwRoster(T,d).filter(r=>r.pg),tot=new Array(11).fill(0);let open=0;
+  weekDaysAll(n).forEach(sp=>{if(sp<d)return;let k=0;for(const x of rs){if(k>=PW_NS)break;if(!gameOn(x.t,sp))continue;const f=pwPlay(x,sp,d);if(!(f>0))continue;k++;for(let i=0;i<11;i++)tot[i]+=(+x.pg[i]||0)*f;}open+=Math.max(0,PW_NS-k);});
+  const rp=pwRepl(),c=CAL[n-1];if(rp&&c&&c[1]>d){const g=Math.min(pwRate(T),open);for(let i=0;i<11;i++)tot[i]+=rp[i]*g;}
   return PW_TC[kk]=tot;}
+// chance he plays on day sp, as known on day d. Today: the matchup card's own rule (playP: OUT players from their
+// return date, 50% the first game back and 75% that week; day-to-day players by ESPN's note). Earlier days: the same
+// return rule from that morning's saved injury report, else the two-missed-games guess.
+function pwPlay(x,sp,d){if(d>=TODAY){try{return playP(x.n,sp);}catch(e){return x.back!=null&&sp<x.back?0:1;}}
+  if(x.back==null)return 1;if(sp<x.back)return 0;if(!isFinite(x.back))return 0;let f=x.back;while(f<sp&&!gameOn(x.t,f))f++;return sp<=f?.5:sp<=d+6?.75:1;}
+// ---- each morning's injury report, saved so later points know who was out and until when (3.11) ----
+// pwinj/<season>_d<day> {sp, at, o:{name: return day or 0 (no date)}} for every rostered player listed OUT.
+// Any logged-in app saves it once a day; new collections pass the server's default rule, no server change.
+const PWI={u:null,season:null,d:{}};
+function pwInjOn(d){const x=PWI.d[d];return x&&x.o?x.o:null;}
+// (a season reload empties UNSUB, so watch again whenever ours is gone from it)
+function pwInjWatch(){if(!SEASON||(PWI.u&&PWI.season===SEASON&&UNSUB.includes(PWI.u)))return;PWI.season=SEASON;if(PWI.u)PWI.d={};
+  try{PWI.u=Store.watch("pwinj",SEASON,docs=>{const m={};(docs||[]).forEach(x=>{if(x&&x.sp!=null)m[x.sp]=x;});PWI.d=m;PW_C=null;
+    if(nav==="analytics"&&SUB.analytics==="pow")renderRosters();});UNSUB.push(PWI.u);}catch(e){PWI.u=null;}}
+function pwInjDoc(){const o={};Object.keys(TEAMS).forEach(T=>rosterNow(+T).forEach(n=>{if(INJ[n]!=="OUT")return;let b=0;try{b=outBack(n)||0;}catch(e){}o[n]=b;}));
+  return {season:SEASON,sp:TODAY,at:Date.now(),o};}
+async function pwInjSave(){try{if(!L||!SEASON||!SESSION||!(SESSION.s||SESSION.h)||Store.local||!Object.keys(TEAMS).length||!NBA||!NBA.injd)return;
+  const id=`${SEASON}_d${TODAY}`,k="dfPwInj_"+id;if(localStorage.getItem(k))return;localStorage.setItem(k,"1");
+  const old=await Store.get("pwinj",id);if(old)return;await Store.set("pwinj",id,pwInjDoc());}catch(e){console.warn("injury save",e);}}
+{const _rb=rebuild;let t=null;rebuild=function(){const r=_rb.apply(this,arguments);try{pwInjWatch();clearTimeout(t);t=setTimeout(pwInjSave,25e3);}catch(e){}return r;};}
 // the category chances the matchup card shows for the week in progress
 function pwLiveOf(n){const sv=DAYS;let out={};const c=CAL[n-1];if(!c)return out;
   try{DAYS=[];for(let sp=c[1];sp<=c[2];sp++)DAYS.push(sp);
@@ -14340,8 +14375,8 @@ function pwCtx(){const ids=Object.keys(TEAMS).map(Number).filter(x=>TEAMS[x].P.l
     day:k=>{if(!k)return TODAY;const c=CAL[k-1];return c?Math.min(c[1],TODAY):TODAY;},
     tot:pwTot,cp:(A,B,i)=>{const c=CATS[i];return dLogit(val(A,c),val(B,c),c);},live:(a,b)=>(LV[a+":"+b]||{}).ps||null,LV};}
 let PW_C=null;
-function pwData(){const key=[TODAY,TXLOG.length,Object.keys(STATS||{}).length,Object.keys(TEAMS).length,L&&L.season,(NBA&&NBA.at)||0].join("|");
-  if(PW_C&&PW_C.key===key)return PW_C;PW_SC={};PW_TC={};
+function pwData(){const key=[TODAY,TXLOG.length,Object.keys(STATS||{}).length,Object.keys(TEAMS).length,L&&L.season,(NBA&&NBA.at)||0,Object.keys(PWI.d).length].join("|");
+  if(PW_C&&PW_C.key===key)return PW_C;PW_SC={};PW_TC={};PW_REPL=null;
   const X=pwCtx();if(X.ids.length<2||!X.reg){PW_C={key,X:null};return PW_C;}
   const D=pwDice(X,2000),pts=pwPoints(X),at=pts.map(pt=>pwAt(X,D,pt));
   return PW_C={key,X,D,pts,at,why:{}};}
@@ -14365,7 +14400,8 @@ function pwRange(k){const c=CAL[k-1];if(!c)return "";try{return `${fmtDay(c[1])}
 // what changed on a roster between two mornings, biggest first
 function pwRosterDiff(T,d0,d1){const A={},B={};pwRoster(T,d0).forEach(r=>A[r.n]=r);pwRoster(T,d1).forEach(r=>B[r.n]=r);
   const out=[],cnt=r=>r&&r.top&&!r.out?r.z:0;new Set([...Object.keys(A),...Object.keys(B)]).forEach(n=>{const x=A[n],y=B[n],dv=cnt(y)-cnt(x);
-    let w;if(!x)w="added";else if(!y)w=x.out?"dropped (was out)":"dropped";else if(y.out&&!x.out)w="now out"+(isFinite(y.back)&&y.back<=SEASON_END&&d1>=TODAY?`, back ${fmtDay(y.back)}`:d1>=TODAY?", no return date":"");else if(x.out&&!y.out)w="back from injury";
+    let w;if(!x)w="added";else if(!y)w=x.out?"dropped (was out)":"dropped";else if(x.out&&y.out&&x.back!==y.back&&(x.src||d0>=TODAY)&&(y.src||d1>=TODAY))w=(y.back>x.back?"return pushed back":"return moved up")+(isFinite(y.back)&&y.back<=SEASON_END?` to ${fmtDay(y.back)}`:" (no date now)");
+    else if(y.out&&!x.out)w="now out"+(isFinite(y.back)&&y.back<=SEASON_END&&d1>=TODAY?`, back ${fmtDay(y.back)}`:d1>=TODAY?", no return date":"");else if(x.out&&!y.out)w="back from injury";
     else if(Math.abs(dv)<.05)return;else w=y.top&&!x.top?"into the top 10":x.top&&!y.top?"out of the top 10":dv>0?"playing better":"playing worse";
     if(Math.abs(dv)<.05&&(w==="added"||w==="dropped"))w+=", bench";out.push({n,w,dv});});
   return out.sort((p,q)=>Math.abs(q.dv)-Math.abs(p.dv));}
@@ -14380,7 +14416,7 @@ function pwFactorText(f,W0,T){const C=pwData(),X=C.X,k=W0.k,me=myTeamNum();
     let nowS="";try{if(lv){const r=h2h(lv.A.now,lv.B.now);if(r[0]+r[1]>0){const s=me1===a?r:[r[1],r[0],r[2]];const f2=h2h(lv.A.fin,lv.B.fin),q=me1===a?f2:[f2[1],f2[0],f2[2]];nowS=`: ${s[0]}-${s[1]}${s[2]?`-${s[2]}`:""} right now, projected ${q[0]}-${q[1]}${q[2]?`-${q[2]}`:""}`;}}}catch(e){}
     return {t:`${pwNm(me1,me)} vs ${pwNm(o,me)===("You")?"you":pwNm(o,me)} this week${nowS}`,sub:`${pwNm(me1,me)===("You")?"Your":esc(TEAMS[me1].name)+"’s"} chance to win it: ${Math.round(p0*100)}% at the start, ${Math.round(p1*100)}% now`};}
   const dv=f.d[f.t]||0,ev=pwRosterDiff(f.t,W0.e0.day,W0.e1.day);
-  const lost=ev.filter(x=>/^(dropped|now out|out of the top)/.test(x.w)).slice(0,3),got=ev.filter(x=>/^(added|back from|into the top)/.test(x.w)).slice(0,3),form=ev.filter(x=>/^playing/.test(x.w)).slice(0,2);
+  const lost=ev.filter(x=>/^(dropped|now out|out of the top|return pushed)/.test(x.w)).slice(0,3),got=ev.filter(x=>/^(added|back from|into the top|return moved up)/.test(x.w)).slice(0,3),form=ev.filter(x=>/^playing/.test(x.w)).slice(0,2);
   const nm2=x=>`${esc(x.n)} <small class="muted">(${x.w})</small>`,parts=[];
   if(lost.length)parts.push(`Lost ${lost.map(nm2).join(", ")}`);if(got.length)parts.push(`Gained ${got.map(nm2).join(", ")}`);
   if(!lost.length&&!got.length&&form.length)parts.push(form.map(nm2).join(", "));
@@ -14431,7 +14467,7 @@ function powView(){
     ${items.length?`<ol class="pw-l">${items.map(row).join("")}${Math.abs(small)>=.005?`<li class="${small<0?"dn":"up"}"><span class="pw-t"><b>Small changes</b><small class="muted">everything under half a point, added up</small></span><span class="pw-bar"><i style="--w:${(Math.abs(small)/mx*100).toFixed(1)}%"></i></span><b class="num pw-v">${pwPts(small)}</b></li>`:""}</ol>`:`<p class="muted">No result or roster change moved ${esc(nm)} by half a point or more.</p>`}
     <p class="muted ac-sm">Points are percentage points of playoff chance and add up to the whole change. Other teams' results count too: a rival winning pushes you down, a rival losing helps.</p></section>`;
   const st=`<section class="panel"><h3>Around the playoff line</h3>${tbl}</section>`;
-  return head+sum+st+`<p class="anote">How this works: each point plays the rest of the regular season 2,000 times, category by category, from the standings that morning and each roster's projected week as known that morning: each day, its best healthy players with a game fill the starting spots, each at ESPN's projection blended with his season so far. Every simulated season also gives each team its own luck, since rosters change a lot over a season. ${Y.live?"The week in progress uses the matchup card's category chances. ":""}Every point uses the same coin flips, so only real changes move the number. Each change's share is worked out by switching it on by itself, going forward from the start of the week and going back from the end, and averaging the two. Past injury reports weren't saved, so before today a player who missed his NBA team's last two games counts as out. The Playoff chances tile uses this same math.</p>`;}
+  return head+sum+st+`<p class="anote">How this works: each point plays the rest of the regular season 2,000 times, category by category, from the standings that morning and each roster's projected week as known that morning: each day, its best healthy players with a game fill the starting spots, each at ESPN's projection blended with his season so far. Every simulated season also gives each team its own luck, since rosters change a lot over a season. ${Y.live?"The week in progress uses the matchup card's category chances. ":""}Every point uses the same coin flips, so only real changes move the number. Each change's share is worked out by switching it on by itself, going forward from the start of the week and going back from the end, and averaging the two. From December 30, 2026 the app saves each morning's injury report, so those mornings know who was out and when they were due back. Before that, a player who missed his NBA team's last two games counts as out for about a week. The Playoff chances tile uses this same math.</p>`;}
 {const _av=analyticsView;analyticsView=function(){return SUB.analytics==="pow"?powView():_av.apply(this,arguments);};}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pw]");if(!b)return;e.preventDefault();e.stopPropagation();const [k,v]=b.dataset.pw.split(":");
   if(k==="k"){POWS.k=+v;savePW();renderRosters();}
