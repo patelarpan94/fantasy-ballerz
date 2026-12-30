@@ -147,7 +147,7 @@ function acMatchRows(M,w){const me=acMine(),f=AC.f==="mine"&&me?M.filter(m=>m.A=
     <ol class="ac-ml">${byW[n].map(m=>{let A=m.A,B=m.B,p=acAt(m,w).p,res=m.res,fin=m.fin,pr=acAt(m,w).pr;if(B===me){[A,B]=[B,A];p=1-p;res=1-res;fin=[fin[1],fin[0],fin[2]];pr=[pr[1],pr[0],pr[2]];}
       const fav=p>=.5?A:B,fp=Math.max(p,1-p),right=Math.abs(p-.5)<1e-9?null:(p>.5)===(res===1)&&res!==.5,up=right===false&&fp>=.7;
       return `<li class="ac-m${A===me?" me":""}"><span class="ac-mt"><b>${esc(TEAMS[A].name)}</b> <span class="muted">vs</span> <b>${esc(TEAMS[B].name)}</b>
-        <small class="muted">App: ${esc(tmInit(fav))} ${acP(fp)} · projected ${pr.join("-")} · final ${fin.join("-")}</small></span>
+        <small class="muted">${(()=>{const f=fav===A,r=x=>(f?x:[x[1],x[0],x[2]]).join("-");return `App: ${esc(tmInit(fav))} ${acP(fp)} to win, projected ${r(pr)} · ${esc(tmInit(fav))} finished ${r(fin)}`;})()}</small></span>
         <span class="ac-v ${right==null?"":right?"ok":"bad"}">${right==null?"Even":right?"✓ Right":up?"✗ Upset":"✗ Wrong"}</span>
         <span class="ac-sp" aria-hidden="true">${typeof DCH!=="undefined"?DCH.spark(m.pts.map(x=>A===m.A?x.p:1-x.p),{cls:res===1?"me":"op"}):""}</span></li>`;}).join("")}</ol></details>`).join("");}
 function acDaysChart(days){if(!days.length||typeof DCH==="undefined")return "";
