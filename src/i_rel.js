@@ -4,6 +4,10 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.11",date:"2026-12-30",title:"Playoff chances count more",notes:[
+    ["442","Change","Playoff chances use the same play chances as the matchup card: players coming back from injury count from their return date (50% for the first game back, 75% that week) and day-to-day players count part of a game."],
+    ["443","New","The app saves each morning's injury report (who's out and when they're due back) from today on. Past weeks in Analytics › Playoff chances then know exactly who was out, and a return date that gets pushed back or moved up shows as its own reason."],
+    ["444","Change","Playoff chances count the pickups each team usually makes: about as many streamed games a week as that team has made this season (mixed with the league's average), into open starting spots, at a typical free agent's line."]]},
   {v:"3.10",date:"2026-12-30",title:"Truer win chances and the games race",notes:[
     ["439","Change","Win chances are less sure early in the matchup. Replaying every finished matchup showed that the first morning's projection misses by about twice what the app allowed for, mostly because of later pickups, and 90%+ favorites won only 8 of 12. Late in the week, leads still firm up as before."],
     ["440","Change","Player projections now blend ESPN's preseason numbers with how each player is really doing. ESPN's share fades as games are played (half and half at 10 games), so the card, the planner, pickup ideas and trade tools all use truer numbers. Replaying past matchups, this called more categories right (PTS 63% to 76%)."],

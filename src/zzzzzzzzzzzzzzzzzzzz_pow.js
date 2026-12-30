@@ -115,8 +115,18 @@ function pwRoster(T,d){const kk=T+":"+d;if(PW_SC[kk])return PW_SC[kk];const now=
   return PW_SC[kk]=rows;}
 // a roster's category totals for week n as known on day d: each day, the best healthy players with a game fill
 // the starting spots (the Season win plan's way)
-function pwTot(T,n,d){const kk=T+":"+n+":"+d;if(PW_TC[kk])return PW_TC[kk];const rs=pwRoster(T,d).filter(r=>r.pg),tot=new Array(11).fill(0);
-  weekDaysAll(n).forEach(sp=>{if(sp<d)return;let k=0;for(const x of rs){if(k>=PW_NS)break;if(!gameOn(x.t,sp))continue;const f=pwPlay(x,sp,d);if(!(f>0))continue;k++;for(let i=0;i<11;i++)tot[i]+=(+x.pg[i]||0)*f;}});
+// 3.11: plus the pickups a team usually makes. Each week it streams about pkuRate(T) games (its own habit this
+// season mixed with the league's, from 3.10) into starting spots its roster leaves open that week, at the
+// line of a typical free agent (PW_REPL). Only weeks after the one the point stands in, and never more games than
+// it has open spots.
+let PW_REPL=null;
+function pwRepl(){if(PW_REPL)return PW_REPL;const xs=[];try{Object.values(DIR).forEach(D=>{if(ownerNow(D.n))return;const pg=pwPG({n:D.n,pj:D.pj},TODAY);if(pg)xs.push({pg,z:zOf(pg)});});}catch(e){}
+  xs.sort((a,b)=>b.z-a.z);const top=xs.slice(5,35),t=new Array(11).fill(0);top.forEach(x=>x.pg.forEach((v,i)=>{if(i<11)t[i]+=(+v||0)/top.length;}));
+  return PW_REPL=top.length?t:null;}
+const pwRate=T=>{try{return typeof pkuRate==="function"?Math.max(0,+pkuRate(T)||0):0;}catch(e){return 0;}};
+function pwTot(T,n,d){const kk=T+":"+n+":"+d;if(PW_TC[kk])return PW_TC[kk];const rs=pwRoster(T,d).filter(r=>r.pg),tot=new Array(11).fill(0);let open=0;
+  weekDaysAll(n).forEach(sp=>{if(sp<d)return;let k=0;for(const x of rs){if(k>=PW_NS)break;if(!gameOn(x.t,sp))continue;const f=pwPlay(x,sp,d);if(!(f>0))continue;k++;for(let i=0;i<11;i++)tot[i]+=(+x.pg[i]||0)*f;}open+=Math.max(0,PW_NS-k);});
+  const rp=pwRepl(),c=CAL[n-1];if(rp&&c&&c[1]>d){const g=Math.min(pwRate(T),open);for(let i=0;i<11;i++)tot[i]+=rp[i]*g;}
   return PW_TC[kk]=tot;}
 // chance he plays on day sp, as known on day d. Today: the matchup card's own rule (playP: OUT players from their
 // return date, 50% the first game back and 75% that week; day-to-day players by ESPN's note). Earlier days: the same
@@ -152,7 +162,7 @@ function pwCtx(){const ids=Object.keys(TEAMS).map(Number).filter(x=>TEAMS[x].P.l
     tot:pwTot,cp:(A,B,i)=>{const c=CATS[i];return dLogit(val(A,c),val(B,c),c);},live:(a,b)=>(LV[a+":"+b]||{}).ps||null,LV};}
 let PW_C=null;
 function pwData(){const key=[TODAY,TXLOG.length,Object.keys(STATS||{}).length,Object.keys(TEAMS).length,L&&L.season,(NBA&&NBA.at)||0,Object.keys(PWI.d).length].join("|");
-  if(PW_C&&PW_C.key===key)return PW_C;PW_SC={};PW_TC={};
+  if(PW_C&&PW_C.key===key)return PW_C;PW_SC={};PW_TC={};PW_REPL=null;
   const X=pwCtx();if(X.ids.length<2||!X.reg){PW_C={key,X:null};return PW_C;}
   const D=pwDice(X,2000),pts=pwPoints(X),at=pts.map(pt=>pwAt(X,D,pt));
   return PW_C={key,X,D,pts,at,why:{}};}
