@@ -4,6 +4,13 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.04",date:"2026-12-30",title:"Honest trade cards",notes:[
+    ["420","Fix","Trade numbers are honest. Each trade is scored by itself first. A free agent pickup is a second number, shown only when the trade really opens an active spot. IR players due back within a week take active spots before any pickup, and when a roster is over the limit, its lowest-value players count as the likely drops, before and after the trade. Players listed OUT count from their return date instead of as zero."],
+    ["421","New","Trade cards flag filler players, so you can see when dropping someone gives the same result as trading him. When the other team's roster is full, the card names who they would likely drop."],
+    ["422","New","Every trade card has a verdict, Do it, Wait or Don't, with the main reason."],
+    ["423","New","Trade cards warn when a deal helps a close rival, with their standing and the categories it fixes for them. Playoff weeks get their own number, from the games each team has scheduled in those weeks."],
+    ["424","New","Compare shows each player's season, last 14 days, projection and last season side by side, and marks which one the category math uses. It also shows his draft pick (or Undrafted), health (injury, games missed, last season's games, back-to-backs), buy-low or sell-high, and recent news that may not last, such as a bigger role while a teammate is out, with source and date."],
+    ["425","New","The same card is in every trade tool: Trade targets, Trade radar, Trade finder, Trade packages, and the Compare and trade check sheets on offers, counters and the propose sheet."]]},
   {v:"3.03",date:"2026-12-30",title:"Planner sees IR returns and next week",notes:[
     ["416","Fix","Players listed OUT count again from the day ESPN expects them back, on both teams. They used to count as zero for the rest of the matchup, which made win chances wrong when someone was due back in a day or two. The first game back counts as 50%, later ones as 75%."],
     ["417","New","Coming off IR in the Win-the-week planner: who has to leave an IR slot or is due back this matchup, when he plays, and whose spot he should take, with what that is worth."],
