@@ -227,7 +227,7 @@ function powView(){
   if(!L||!Object.keys(TEAMS).length)return `<section class="panel emptyst"><h2>No data yet</h2><p>Playoff chances start once the league has a schedule.</p></section>`;
   let C;try{C=pwData();}catch(e){console.warn(e);return `<section class="panel"><h2>Why playoff chances changed</h2><p class="muted">Couldn't work this out: ${esc(e.message||e)}</p></section>`;}
   if(!C.X||C.pts.length<2)return `<section class="panel"><h2>Why playoff chances changed</h2><p class="muted">Nothing to compare yet. Come back once the first matchup has started.</p></section>`;
-  const X=C.X,me=myTeamNum(),T=X.ids.includes(+POWS.t)?+POWS.t:X.ids.includes(me)?me:X.ids[0];
+  const X=C.X,me=myTeamNum(),T=X.ids.includes(+cur)?+cur:X.ids.includes(me)?me:X.ids[0];   // the team picked at the top (BUG-445)
   // weeks that can be explained: every week from its first morning to the next (or to now)
   const ks=[];C.pts.forEach((p,i)=>{if(i===0)return;const k=p.now?p.k:p.k-1;if(k>=1&&!ks.includes(k))ks.push(k);});
   const k=ks.includes(+POWS.k)?+POWS.k:ks[ks.length-1];
@@ -257,9 +257,11 @@ function powView(){
 {const _av=analyticsView;analyticsView=function(){return SUB.analytics==="pow"?powView():_av.apply(this,arguments);};}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pw]");if(!b)return;e.preventDefault();e.stopPropagation();const [k,v]=b.dataset.pw.split(":");
   if(k==="k"){POWS.k=+v;savePW();renderRosters();}
-  else if(k==="go"){POWS.t=+v;POWS.k=0;savePW();setNav("analytics","pow");}},true);
+  else if(k==="go"){POWS.k=0;savePW();if(+v!==+cur&&TEAMS[+v]){cur=+v;try{localStorage.setItem("dfTeam",cur);}catch(e){}const pk=document.getElementById("teamPick");if(pk)pk.value=String(cur);}setNav("analytics","pow");}},true);
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const b=e.target.closest&&e.target.closest("g[data-pw]");if(!b)return;e.preventDefault();b.dispatchEvent(new MouseEvent("click",{bubbles:true}));},true);
-document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("[data-pwsel]");if(!s)return;POWS[s.dataset.pwsel]=+s.value;savePW();renderRosters();},true);
+const pwSetTeam=v=>{const pk=document.getElementById("teamPick");if(pk&&[...pk.options].some(o=>+o.value===v)){pk.value=String(v);pk.onchange&&pk.onchange();}else{cur=v;try{localStorage.setItem("dfTeam",cur);}catch(e){}renderRosters();}};
+document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("[data-pwsel]");if(!s)return;const k=s.dataset.pwsel,v=+s.value;
+  if(k==="t"){pwSetTeam(v);return;}POWS[k]=v;savePW();renderRosters();},true);
 
 // Arp 2026-12-30 "put in clarity to the two differences": each tile says what it answers, and that the
 // playoff chance is the same number in both
@@ -270,7 +272,7 @@ const PW_WHAT={po:"<b>Chances</b> = the whole league. Every team's chance to mak
 const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</p>`;
 {const _v=DW.sv.view;DW.sv.view=function(w,T){const h=_v.apply(this,arguments);let P="";try{P=Math.min(+L.playoffTeams||4,Object.keys(TEAMS).length);}catch(e){}return pwWhat("sv",P)+h;};}
 // the tile: what it is, how much it moved this week, and a way to see why
-{const _v=DW.po.view;DW.po.view=function(w,T){let h=_v.apply(this,arguments);try{h=h.replace(/Each simulation plays every remaining matchup category by category: this week from current projections, later weeks from each roster's strength\. Ties are split at random\./,
+{const _v=DW.po.view;DW.po.view=function(w,T0){const T=TEAMS[cur]?+cur:T0;let h=_v.call(this,w,T);/* BUG-445: the team picked at the top */try{h=h.replace(/Each simulation plays every remaining matchup category by category: this week from current projections, later weeks from each roster's strength\. Ties are split at random\./,
     "Each simulated season plays every matchup left category by category: this week from the matchup card, later weeks from each roster's projected week (NBA games that week, injury returns), with every team given its own luck for the season. Ties are split at random.");
     const P=Math.min(+L.playoffTeams||4,Object.keys(TEAMS).length);h=pwWhat("po",P)+h;}catch(e){}
   try{const C=pwData();if(C.X&&C.pts.length>=2&&C.X.ids.includes(T)){
