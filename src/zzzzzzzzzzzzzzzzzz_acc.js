@@ -114,7 +114,7 @@ function acCtx(){const ids=new Set(Object.keys(TEAMS).map(Number));
   return {cats:CATS,weeks:WEEKS.filter(w=>(W[w[0]]||[]).length),pairs:n=>(W[n]||[]).filter(([a,b])=>ids.has(+a)&&ids.has(+b)),team:T=>TEAMS[T],
     game:(t,sp)=>!!gameOn(t,sp),pj:n=>{const D=DIR[n];return D&&D.pj?pgLine(D.pj):null;},lines:n=>DAYLINES[n]||{},hasDay:sp=>!!STATS[sp],
     today:TODAY,wp:(a,b)=>winProb(a,b),cp:(a,b,c)=>typeof catP==="function"?catP(a,b,c):.5,val,h2h};}
-let AC_C=null;const AC={f:"all",w:"start"};
+let AC_C=null;const AC_START_TXT0="January 1, 2027";const AC={f:"all",w:"start"};
 try{Object.assign(AC,JSON.parse(localStorage.getItem("dfAcc")||"{}"));}catch(e){}
 const saveAC=()=>{try{localStorage.setItem("dfAcc",JSON.stringify({f:AC.f,w:AC.w}));}catch(e){}};
 // the replay is worked out once per data change
@@ -182,7 +182,7 @@ function accView(){
   if(!L||!Object.keys(TEAMS).length)return `<section class="panel emptyst"><h2>No data yet</h2><p>App accuracy fills in once a matchup is finished.</p></section>`;
   let D;try{D=acData();}catch(e){console.warn(e);return `<section class="panel"><h2>App accuracy</h2><p class="muted">Couldn't work this out: ${esc(e.message||e)}</p></section>`;}
   const {S,M,P,K}=D,w=AC.w,wl={start:"First morning",mid:"Halfway",last:"Last morning"}[w];
-  const head=`<section class="panel ac-hd"><h2>App accuracy</h2><p class="muted">How right the app has been. Projections weren't saved as they were shown, so every finished matchup is replayed: each morning of the matchup is rebuilt from what was known then (box scores so far, that day's rosters and lineups, the same player projections and the same win-chance math) and checked against the final result.</p></section>`;
+  const head=`<section class="panel ac-hd"><h2>App accuracy</h2><p class="muted">How right the app has been. From ${AC_START_TXT0} the app saves what it shows each morning (Saved each morning, just below). For every finished matchup, before and after, there's also a replay: each morning of the matchup is rebuilt from what was known then (box scores so far, that day's rosters and lineups, the same player projections and the same win-chance math) and checked against the final result.</p></section>`;
   if(!M.length)return head+`<section class="panel"><p class="muted">No finished matchups yet.</p></section>`;
   const W0=M.map(m=>{const pt=acAt(m,w);return {p:pt.p,o:m.res};}),hit=acHit(W0),me=acMine();
   const cats=S.cat.filter(c=>c.rate!=null),catAll=cats.reduce((s,c)=>s+c.hit,0)/Math.max(1,cats.reduce((s,c)=>s+c.n,0));
