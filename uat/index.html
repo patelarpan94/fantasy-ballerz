@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230173035", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261230173309", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -2772,7 +2772,7 @@ function teamSection(id,side,editable){
   const vd=viewDay();
   const head=tab==="sched"
     ?`<tr><th class="pl">Player</th><th>Slot</th>${DAYS.map(sp=>`<th class="${sp===TODAY?"todayh":""}${nav==="team"&&vd===sp?" dselh":""}">${dow(sp)} ${dateOf(sp).getDate()}</th>`).join("")}<th class="c">Left</th><th class="c">Season</th></tr>`
-    :`<tr><th class="pl">Player</th><th>Slot</th>${smode==="proj"?["GP","MIN",...CATS.map(c=>c[0])].map(l=>`<th class="r">${l}<span class="pvh"><b>Proj</b><i>Act</i></span></th>`).join(""):`<th class="r">GP</th><th class="r">MIN</th>${CATS.map(c=>`<th class="r">${c[0]}</th>`).join("")}`}</tr>`;
+    :`<tr><th class="pl">Player</th><th>Slot</th>${smode==="proj"?["GP","MIN",...CATS.map(c=>c[0])].map(l=>rsTh(l,"r",'<span class="pvh"><b>Proj</b><i>Act</i></span>')).join(""):["GP","MIN",...CATS.map(c=>c[0])].map(l=>rsTh(l,"r")).join("")}</tr>`;
   let rows="",cards="";
   const mgr=managerOf(id);
   GROUPS.forEach(([key,lab,f,collapsible])=>{
@@ -2786,6 +2786,7 @@ function teamSection(id,side,editable){
     cards+=`<div class="card-grp">${btn}</div>`;
     if(!isOpen)return;
     if(key==="start")list.sort((a,b)=>LINEUP.indexOf(slotOn(a,vd))-LINEUP.indexOf(slotOn(b,vd)));
+    if(tab!=="sched")list=rsSort(list,smode==="week"?"week":smode,statDays());
     list.forEach(p=>{
       const dim=selDay&&!gameOn(p.t,selDay),nog=nav==="team"&&!gameOn(p.t,vd),warn=nog&&key==="start"&&vd>=TODAY;
       const leftP=healthy(p)?DAYS.filter(sp=>upcoming(p.t,sp)&&gameOn(p.t,sp)).length:"–";
@@ -4552,6 +4553,8 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.07",date:"2026-12-30",title:"Sort your roster by a stat",notes:[
+    ["434","New","My Team and Matchup › Players: tap a stat header (AST, PTS, FG% ...) to sort players by it, highest on top. Tap it again for lowest on top, and a third time to go back to lineup order. Works on Today, Week, Season and Proj, and players stay in their Starters, Bench and IR groups. Idea from Hersh."]]},
   {v:"3.06",date:"2026-12-30",title:"Accuracy saved each morning",notes:[
     ["430","New","Starting January 1, 2027, the app saves what it really shows each morning before the first tip-off: every matchup's win chance, category chances and projected totals, the chances given to day-to-day players, playoff chances and the power ranking order. Any logged-in app saves them, so nothing extra to do."],
     ["431","New","The Win-the-week planner's plan is saved too (win chance with and without its moves, and the moves) whenever someone logged in opens it, for that team and day."],
@@ -6154,7 +6157,7 @@ function ptSub(p,vd,id){const g=gameOn(p.t,vd),d=p.d[vd];
 function ptHead(v){
   if(v==="sched")return `<tr><th class="pl">Player</th>${DAYS.map(sp=>`<th class="${sp===viewDay()?"ptsel":""}">${dow(sp).slice(0,2)} ${dateOf(sp).getDate()}</th>`).join("")}<th>Left</th></tr>`;
   const lead=v==="day"?["MIN"]:v==="proj"?["MIN"]:["GP","MIN"];
-  return `<tr><th class="pl">Player</th>${lead.map(l=>`<th>${l}</th>`).join("")}${CATS.map(c=>`<th>${c[0]}</th>`).join("")}</tr>`;}
+  return `<tr><th class="pl">Player</th>${lead.map(l=>rsTh(l)).join("")}${CATS.map(c=>rsTh(c[0])).join("")}</tr>`;}
 const ptNcols=v=>v==="sched"?DAYS.length+1:(v==="day"||v==="proj"?1:2)+CATS.length;
 function ptCells(p,v,id){
   const nc=ptNcols(v);
@@ -6181,6 +6184,7 @@ function ptRows(id,side,v,editable,title){
     h+=`<tr class="ptgrp"><td class="pl">${collapsible?`<button class="grpbtn" data-k="${k}" aria-expanded="${!!isOpen}"><span class="chev">›</span>${lab} · ${list.length}</button>`:`${lab}`}</td><td colspan="${nc}"></td></tr>`;
     if(!isOpen)return;
     if(key==="start")list.sort((a,b)=>LINEUP.indexOf(slotOn(a,vd))-LINEUP.indexOf(slotOn(b,vd)));
+    list=rsSort(list,v,ptDays(v));
     list.forEach(p=>{const warn=key==="start"&&vd>=TODAY&&(!gameOn(p.t,vd)||p.st==="OUT"),mv=MOVING&&MOVING.n===p.n&&MOVING.team===id;
       const st=stTag(p.n,p.st);
       h+=`<tr class="${warn?"ptwarn":""}${mv?" mving":""}${key!=="start"?" ptbn":""}"><td class="pl"><div class="ptp">${slotTag(p,id,editable)}<div class="ptn"><span class="nmb" role="button" tabindex="0" data-pcard="${esc(p.n)}" title="${esc(p.n)}">${esc(ptName(p.n))}</span>${st}<small>${esc(p.t)} · ${ptSub(p,vd,id)}</small></div></div></td>${ptCells(p,v,id)}</tr>`;});
@@ -6206,7 +6210,7 @@ function ptTeam(){
   const auto=edit&&vd>=TODAY?`<button class="ptlink" data-auto="day">Auto-set ${vd===TODAY?"today":dow(vd)}</button><button class="ptlink" data-auto="week">Rest of matchup</button>`:"";
   const views=ptViews([["day",vd===TODAY?"Today":dow(vd)+" "+dateOf(vd).getDate()],["week","Week"],["season","Season"],["proj","Proj"],["sched","Sched"],["charts","Charts"]],v,"data-ptv");
   const note=v==="season"?"Season per game; FG%/FT% with makes/attempts per game":v==="proj"?"ESPN projection per game":v==="sched"?"Points on days played · BE = on the bench · @ = away":v==="week"?"This matchup, games in the starting lineup":"";
-  return `${score}${ptStrip(T,false)}<div class="ptline"><span>${line}</span>${auto}</div>${views}${ptWrap(v,ptRows(T,"me",v,edit))}${note?`<p class="ptnote">${note} · tap a name for the player card, a slot to move him</p>`:`<p class="ptnote">Tap a name for the player card, a slot to move him</p>`}`;}
+  return `${score}${ptStrip(T,false)}<div class="ptline"><span>${line}</span>${auto}</div>${views}${ptWrap(v,ptRows(T,"me",v,edit))}${note?`<p class="ptnote">${note} · tap a name for the player card, a slot to move him${v!=="sched"?rsNote():""}</p>`:`<p class="ptnote">Tap a name for the player card, a slot to move him${v!=="sched"?rsNote():""}</p>`}`;}
 // Matchup › Players: both teams (or one) in the same table, same day
 function ptMatchup(){
   const T=cur,opp=M.opp&&TEAMS[M.opp]?M.opp:null;if(!TEAMS[T])return "";const v=ptView();
@@ -6214,7 +6218,7 @@ function ptMatchup(){
   const vb=(k,l)=>`<button data-ptm="${k}" aria-pressed="${PTM===k}">${l}</button>`;
   const views=`<div class="ptviews ptmrow" role="group">${opp?tb("both","Both")+tb("me",esc(tmInit(T)))+tb("op",esc(tmInit(opp)))+'<i class="ptsep"></i>':""}${vb("stats",selDay?(selDay===TODAY?"Today":dow(selDay)+" "+dateOf(selDay).getDate()):"Week")}${vb("season","Season")}${vb("proj","Proj")}</div>`,chips="";
   const rows=(f!=="op"?ptRows(T,"me",v,false,f==="both"):"")+(opp&&f!=="me"?ptRows(opp,"op",v,false,f==="both"):"");
-  return `${ptStrip(f==="op"?opp:T,true)}${chips}${views}${ptWrap(v,rows)}<p class="ptnote">${v==="week"?"This matchup, games in the starting lineup":v==="day"?"Stats for the picked day":v==="season"?"Season per game":"ESPN projection per game"} · tap a name for the player card</p>`;}
+  return `${ptStrip(f==="op"?opp:T,true)}${chips}${views}${ptWrap(v,rows)}<p class="ptnote">${v==="week"?"This matchup, games in the starting lineup":v==="day"?"Stats for the picked day":v==="season"?"Season per game":"ESPN projection per game"} · tap a name for the player card${rsNote()}</p>`;}
 document.addEventListener("click",e=>{let b=e.target.closest("[data-ptv]");
   if(b){const v=b.dataset.ptv;if(v==="sched"||v==="charts")SUB.team=v;else{SUB.team="stats";smode=v==="season"||v==="proj"?v:"week";if(v==="day"||v==="week"){tday=v==="day";try{localStorage.setItem("dfTeamDay",tday?"1":"0");}catch(x){}}}
     try{localStorage.setItem("dfSmode",smode);localStorage.setItem("dfSub",JSON.stringify(SUB));}catch(x){}renderRosters();return;}
@@ -14145,6 +14149,47 @@ function acsHtml(){acsWatch();
 .ac-start{margin:0 0 8px;padding:8px 11px;border-radius:10px;background:var(--accent-wash);font-size:.84rem}
 .ac-saved h4{margin:14px 0 4px}
 `;document.head.appendChild(s);}
+/* ============================================================================
+   3.07 (BUG-434) SORT THE ROSTER BY A STAT (2026-12-30, Hersh via Arp: "when
+   viewing your team stats, can it be sortable ... if you tap AST it will sort
+   highest assist on top, and then if you tap again, it goes to lowest").
+   Tap a stat header on My Team (and Matchup › Players): highest first, tap
+   again: lowest first, a third tap: back to lineup order. Players stay in
+   their Starters / Bench / IR groups, so slots and moves still read right;
+   players with no number for that view (no games, no projection) go last.
+   Works for Today/a day, Week, Season and Proj, phone table and desktop table.
+   ============================================================================ */
+/* ---- RS ENGINE ---- */
+let RSORT=null;   // {k:"AST", d:-1 highest first | 1 lowest first}
+// k: "GP", "MIN" or a category label; s: an 11-number line (totals or per game), gp games
+function rsVal(k,s,gp){
+  if(!s||!gp)return null;
+  if(k==="GP")return gp;
+  if(k==="MIN")return s[K.MIN];
+  const c=CATS.find(c=>String(c[0]).toUpperCase()===k);if(!c)return null;
+  if(c[1]==="pct")return s[c[3]]?s[c[2]]/s[c[3]]:null;
+  return s[c[2]];}
+// what the table shows for player p: mode "day"/"week" (box scores on days), "season", "proj"
+function rsLine(p,mode,days){
+  if(mode==="season"||mode==="proj"){const g=perGameOf(mode==="proj"?p.pj:p.ss);return g?{s:g.t,gp:g.gp}:null;}
+  const {t,gp}=totals([p],days);return {s:t,gp};}
+function rsSort(list,mode,days){
+  if(!RSORT||mode==="sched")return list;
+  const {k,d}=RSORT,v=new Map(list.map(p=>{const l=rsLine(p,mode,days);return [p,l?rsVal(k,l.s,l.gp):null];}));
+  return list.map((p,i)=>[p,i]).sort((a,b)=>{const x=v.get(a[0]),y=v.get(b[0]);
+    if(x==null||y==null)return (x==null)-(y==null)||a[1]-b[1];
+    return (x-y)*d||a[1]-b[1];}).map(a=>a[0]);}
+function rsTap(k){RSORT=!RSORT||RSORT.k!==k?{k,d:-1}:RSORT.d===-1?{k,d:1}:null;return RSORT;}
+/* ---- END RS ENGINE ---- */
+// a sortable header cell; the arrow is stripped by the column picker's label reader
+const rsTh=(lab,cls="",extra="")=>{const k=String(lab).toUpperCase(),on=RSORT&&RSORT.k===k;
+  const tip=on?(RSORT.d===-1?`Sorted by ${lab}, highest first. Tap for lowest first`:`Sorted by ${lab}, lowest first. Tap for lineup order`):`Sort by ${lab}`;
+  return `<th class="${cls}${cls?" ":""}rsth${on?" rson":""}" data-rsort="${esc(k)}" tabindex="0" title="${esc(tip)}" aria-sort="${on?(RSORT.d===-1?"descending":"ascending"):"none"}">${lab}${on?`<span class="rsar" aria-hidden="true">${RSORT.d===-1?"↓":"↑"}</span>`:""}${extra}</th>`;};
+const rsNote=()=>RSORT?` · sorted by ${esc(RSORT.k)}, ${RSORT.d===-1?"highest":"lowest"} first`:" · tap a stat to sort";
+document.addEventListener("click",e=>{const th=e.target.closest("th[data-rsort]");if(!th||e.target.closest(".colg"))return;
+  rsTap(th.dataset.rsort);renderRosters();});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("th[data-rsort]")){e.preventDefault();rsTap(e.target.dataset.rsort);renderRosters();}});
+document.head.insertAdjacentHTML("beforeend",`<style>th.rsth{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}th.rsth:hover{color:var(--ink)}th.rson{color:var(--accent)!important}th.rsth .rsar{display:inline-block;margin-left:2px;font-size:.95em;line-height:1}</style>`);
 /* ============================================================================
    NEW ERA LOOK (2.18, Arp 2026-10-30: "modernize the UI a bit more. Make it a theme called NEW ARP"; Arp renamed it New Era the same day).
    Display › Look: Classic | New Era, saved per login (prefs.style, localStorage dfStyle). Works with

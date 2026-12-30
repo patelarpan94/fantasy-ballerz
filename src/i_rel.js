@@ -4,6 +4,8 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.07",date:"2026-12-30",title:"Sort your roster by a stat",notes:[
+    ["434","New","My Team and Matchup › Players: tap a stat header (AST, PTS, FG% ...) to sort players by it, highest on top. Tap it again for lowest on top, and a third time to go back to lineup order. Works on Today, Week, Season and Proj, and players stay in their Starters, Bench and IR groups. Idea from Hersh."]]},
   {v:"3.06",date:"2026-12-30",title:"Accuracy saved each morning",notes:[
     ["430","New","Starting January 1, 2027, the app saves what it really shows each morning before the first tip-off: every matchup's win chance, category chances and projected totals, the chances given to day-to-day players, playoff chances and the power ranking order. Any logged-in app saves them, so nothing extra to do."],
     ["431","New","The Win-the-week planner's plan is saved too (win chance with and without its moves, and the moves) whenever someone logged in opens it, for that team and day."],

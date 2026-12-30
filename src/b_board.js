@@ -229,7 +229,7 @@ function teamSection(id,side,editable){
   const vd=viewDay();
   const head=tab==="sched"
     ?`<tr><th class="pl">Player</th><th>Slot</th>${DAYS.map(sp=>`<th class="${sp===TODAY?"todayh":""}${nav==="team"&&vd===sp?" dselh":""}">${dow(sp)} ${dateOf(sp).getDate()}</th>`).join("")}<th class="c">Left</th><th class="c">Season</th></tr>`
-    :`<tr><th class="pl">Player</th><th>Slot</th>${smode==="proj"?["GP","MIN",...CATS.map(c=>c[0])].map(l=>`<th class="r">${l}<span class="pvh"><b>Proj</b><i>Act</i></span></th>`).join(""):`<th class="r">GP</th><th class="r">MIN</th>${CATS.map(c=>`<th class="r">${c[0]}</th>`).join("")}`}</tr>`;
+    :`<tr><th class="pl">Player</th><th>Slot</th>${smode==="proj"?["GP","MIN",...CATS.map(c=>c[0])].map(l=>rsTh(l,"r",'<span class="pvh"><b>Proj</b><i>Act</i></span>')).join(""):["GP","MIN",...CATS.map(c=>c[0])].map(l=>rsTh(l,"r")).join("")}</tr>`;
   let rows="",cards="";
   const mgr=managerOf(id);
   GROUPS.forEach(([key,lab,f,collapsible])=>{
@@ -243,6 +243,7 @@ function teamSection(id,side,editable){
     cards+=`<div class="card-grp">${btn}</div>`;
     if(!isOpen)return;
     if(key==="start")list.sort((a,b)=>LINEUP.indexOf(slotOn(a,vd))-LINEUP.indexOf(slotOn(b,vd)));
+    if(tab!=="sched")list=rsSort(list,smode==="week"?"week":smode,statDays());
     list.forEach(p=>{
       const dim=selDay&&!gameOn(p.t,selDay),nog=nav==="team"&&!gameOn(p.t,vd),warn=nog&&key==="start"&&vd>=TODAY;
       const leftP=healthy(p)?DAYS.filter(sp=>upcoming(p.t,sp)&&gameOn(p.t,sp)).length:"–";
