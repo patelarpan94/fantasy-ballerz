@@ -169,8 +169,20 @@ function pwFactorText(f,W0,T){const C=pwData(),X=C.X,k=W0.k,me=myTeamNum();
     const lv=X.LV[a+":"+b],w1=lv?pwWin(lv.ps):w0,me1=a===T?a:b===T?b:a,o=me1===a?b:a,p1=me1===a?w1:1-w1,p0=me1===a?w0:1-w0;
     let nowS="";try{if(lv){const r=h2h(lv.A.now,lv.B.now);if(r[0]+r[1]>0){const s=me1===a?r:[r[1],r[0],r[2]];nowS=`, ${s[0]}-${s[1]}${s[2]?`-${s[2]}`:""} right now`;}}}catch(e){}
     return {t:`${pwNm(me1,me)} vs ${pwNm(o,me)===("You")?"you":pwNm(o,me)} this week${nowS}`,sub:`${pwNm(me1,me)===("You")?"Your":esc(TEAMS[me1].name)+"’s"} chance to win it: ${Math.round(p0*100)}% at the start, ${Math.round(p1*100)}% now`};}
-  const xs=pwRosterDiff(f.t,W0.e0.day,W0.e1.day).slice(0,4),dv=f.d[f.t]||0;
-  return {t:`${f.t===me?"Your":esc(TEAMS[f.t].name)+"’s"} roster ${dv>0?"looks stronger":"looks weaker"} for the weeks left`,sub:xs.length?xs.map(x=>`<span class="${x.dv>0?"ok":"bad"}">${x.dv>0?"▲":"▼"}</span> ${esc(x.n)} ${x.w}`).join(" · "):"small changes in recent form"};}
+  const dv=f.d[f.t]||0,ev=pwRosterDiff(f.t,W0.e0.day,W0.e1.day);
+  const lost=ev.filter(x=>/^(dropped|now out|out of the top)/.test(x.w)).slice(0,3),got=ev.filter(x=>/^(added|back from|into the top)/.test(x.w)).slice(0,3),form=ev.filter(x=>/^playing/.test(x.w)).slice(0,2);
+  const nm2=x=>`${esc(x.n)} <small class="muted">(${x.w})</small>`,parts=[];
+  if(lost.length)parts.push(`Lost ${lost.map(nm2).join(", ")}`);if(got.length)parts.push(`Gained ${got.map(nm2).join(", ")}`);
+  if(!lost.length&&!got.length&&form.length)parts.push(form.map(nm2).join(", "));
+  const cc=pwCatShift(f.t,k,W0.e0.day,W0.e1.day);
+  return {t:`${f.t===me?"Your":esc(TEAMS[f.t].name)+"’s"} roster ${dv>0?"looks stronger":"looks weaker"} for the weeks left`,
+    sub:(parts.length?parts.join(" · "):"recent form")+(cc?`<br>Projected a week from here on: ${cc}`:"")};}
+// how a team's projected weekly categories moved between two mornings (the weeks after week k), biggest first
+function pwCatShift(T,k,d0,d1){const X=pwData().X,ns=[];for(let n=k+1;n<=X.reg;n++)ns.push(n);if(!ns.length)return "";
+  const sum=d=>{const t=new Array(11).fill(0);ns.forEach(n=>pwTot(T,n,d).forEach((v,i)=>t[i]+=v/ns.length));return t;},a=sum(d0),b=sum(d1);
+  const xs=CATS.map(c=>{const x=val(a,c),y=val(b,c);if(c[1]==="pct")return {c:c[0],d:y-x,r:(y-x)/.01,s:`${y-x>=0?"+":"−"}${Math.abs((y-x)*100).toFixed(1)} pts`};
+    return {c:c[0],d:y-x,r:x?(y-x)/x/.04:0,s:`${y-x>=0?"+":"−"}${Math.abs(Math.round(y-x))}`};}).filter(x=>Math.abs(x.r)>=.25).sort((p,q)=>Math.abs(q.r)-Math.abs(p.r)).slice(0,4);
+  return xs.map(x=>`<span class="${x.d>0?"ok":"bad"}">${x.c} ${x.s}</span>`).join(", ");}
 // line of one team's chances at every point of the season
 function pwChart(C,T,sel){const pts=C.pts,v=C.at.map(r=>r.p[T]);if(v.length<2)return "";
   const Wd=Math.max(280,Math.min(640,pts.length*44)),H=130,pl=28,pr=10,pt=10,pb=22,x=i=>pl+i*(Wd-pl-pr)/(pts.length-1),y=p=>pt+(1-p)*(H-pt-pb);
