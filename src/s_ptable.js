@@ -29,7 +29,7 @@ function ptSub(p,vd,id){const g=gameOn(p.t,vd),d=p.d[vd];
 function ptHead(v){
   if(v==="sched")return `<tr><th class="pl">Player</th>${DAYS.map(sp=>`<th class="${sp===viewDay()?"ptsel":""}">${dow(sp).slice(0,2)} ${dateOf(sp).getDate()}</th>`).join("")}<th>Left</th></tr>`;
   const lead=v==="day"?["MIN"]:v==="proj"?["MIN"]:["GP","MIN"];
-  return `<tr><th class="pl">Player</th>${lead.map(l=>`<th>${l}</th>`).join("")}${CATS.map(c=>`<th>${c[0]}</th>`).join("")}</tr>`;}
+  return `<tr><th class="pl">Player</th>${lead.map(l=>rsTh(l)).join("")}${CATS.map(c=>rsTh(c[0])).join("")}</tr>`;}
 const ptNcols=v=>v==="sched"?DAYS.length+1:(v==="day"||v==="proj"?1:2)+CATS.length;
 function ptCells(p,v,id){
   const nc=ptNcols(v);
@@ -56,6 +56,7 @@ function ptRows(id,side,v,editable,title){
     h+=`<tr class="ptgrp"><td class="pl">${collapsible?`<button class="grpbtn" data-k="${k}" aria-expanded="${!!isOpen}"><span class="chev">›</span>${lab} · ${list.length}</button>`:`${lab}`}</td><td colspan="${nc}"></td></tr>`;
     if(!isOpen)return;
     if(key==="start")list.sort((a,b)=>LINEUP.indexOf(slotOn(a,vd))-LINEUP.indexOf(slotOn(b,vd)));
+    list=rsSort(list,v,ptDays(v));
     list.forEach(p=>{const warn=key==="start"&&vd>=TODAY&&(!gameOn(p.t,vd)||p.st==="OUT"),mv=MOVING&&MOVING.n===p.n&&MOVING.team===id;
       const st=stTag(p.n,p.st);
       h+=`<tr class="${warn?"ptwarn":""}${mv?" mving":""}${key!=="start"?" ptbn":""}"><td class="pl"><div class="ptp">${slotTag(p,id,editable)}<div class="ptn"><span class="nmb" role="button" tabindex="0" data-pcard="${esc(p.n)}" title="${esc(p.n)}">${esc(ptName(p.n))}</span>${st}<small>${esc(p.t)} · ${ptSub(p,vd,id)}</small></div></div></td>${ptCells(p,v,id)}</tr>`;});
@@ -81,7 +82,7 @@ function ptTeam(){
   const auto=edit&&vd>=TODAY?`<button class="ptlink" data-auto="day">Auto-set ${vd===TODAY?"today":dow(vd)}</button><button class="ptlink" data-auto="week">Rest of matchup</button>`:"";
   const views=ptViews([["day",vd===TODAY?"Today":dow(vd)+" "+dateOf(vd).getDate()],["week","Week"],["season","Season"],["proj","Proj"],["sched","Sched"],["charts","Charts"]],v,"data-ptv");
   const note=v==="season"?"Season per game; FG%/FT% with makes/attempts per game":v==="proj"?"ESPN projection per game":v==="sched"?"Points on days played · BE = on the bench · @ = away":v==="week"?"This matchup, games in the starting lineup":"";
-  return `${score}${ptStrip(T,false)}<div class="ptline"><span>${line}</span>${auto}</div>${views}${ptWrap(v,ptRows(T,"me",v,edit))}${note?`<p class="ptnote">${note} · tap a name for the player card, a slot to move him</p>`:`<p class="ptnote">Tap a name for the player card, a slot to move him</p>`}`;}
+  return `${score}${ptStrip(T,false)}<div class="ptline"><span>${line}</span>${auto}</div>${views}${ptWrap(v,ptRows(T,"me",v,edit))}${note?`<p class="ptnote">${note} · tap a name for the player card, a slot to move him${v!=="sched"?rsNote():""}</p>`:`<p class="ptnote">Tap a name for the player card, a slot to move him${v!=="sched"?rsNote():""}</p>`}`;}
 // Matchup › Players: both teams (or one) in the same table, same day
 function ptMatchup(){
   const T=cur,opp=M.opp&&TEAMS[M.opp]?M.opp:null;if(!TEAMS[T])return "";const v=ptView();
@@ -89,7 +90,7 @@ function ptMatchup(){
   const vb=(k,l)=>`<button data-ptm="${k}" aria-pressed="${PTM===k}">${l}</button>`;
   const views=`<div class="ptviews ptmrow" role="group">${opp?tb("both","Both")+tb("me",esc(tmInit(T)))+tb("op",esc(tmInit(opp)))+'<i class="ptsep"></i>':""}${vb("stats",selDay?(selDay===TODAY?"Today":dow(selDay)+" "+dateOf(selDay).getDate()):"Week")}${vb("season","Season")}${vb("proj","Proj")}</div>`,chips="";
   const rows=(f!=="op"?ptRows(T,"me",v,false,f==="both"):"")+(opp&&f!=="me"?ptRows(opp,"op",v,false,f==="both"):"");
-  return `${ptStrip(f==="op"?opp:T,true)}${chips}${views}${ptWrap(v,rows)}<p class="ptnote">${v==="week"?"This matchup, games in the starting lineup":v==="day"?"Stats for the picked day":v==="season"?"Season per game":"ESPN projection per game"} · tap a name for the player card</p>`;}
+  return `${ptStrip(f==="op"?opp:T,true)}${chips}${views}${ptWrap(v,rows)}<p class="ptnote">${v==="week"?"This matchup, games in the starting lineup":v==="day"?"Stats for the picked day":v==="season"?"Season per game":"ESPN projection per game"} · tap a name for the player card${rsNote()}</p>`;}
 document.addEventListener("click",e=>{let b=e.target.closest("[data-ptv]");
   if(b){const v=b.dataset.ptv;if(v==="sched"||v==="charts")SUB.team=v;else{SUB.team="stats";smode=v==="season"||v==="proj"?v:"week";if(v==="day"||v==="week"){tday=v==="day";try{localStorage.setItem("dfTeamDay",tday?"1":"0");}catch(x){}}}
     try{localStorage.setItem("dfSmode",smode);localStorage.setItem("dfSub",JSON.stringify(SUB));}catch(x){}renderRosters();return;}
