@@ -187,7 +187,7 @@ function dPlanBuild2(T,o){const opp=dOpp(T);if(!opp)return null;
           const top=Math.max(...oth.map(q=>q.b.g)),pk=oth.filter(q=>q.b.g>=top-.08).sort((p,q)=>p.zs-q.zs)[0];b=pk&&(!onL||pk.b.g>onL.g)?pk.b:onL;}}
       if(b){row.best={drop:b.drop,own:b.own,kind:b.kind,e:b.e,cut:b.cut||[]};
       // he has to come off IR, but nobody weaker can make room without costing you: he may be the one to drop
-      if(q.now&&b.drop&&!((DIR[q.n]||{}).rk<=starRk)&&(b.e<=-.25||(b.e<=-.1&&zs(q.n)<zs(b.drop)))){row.self=true;return;}if(b.drop)gone.add(b.drop);bp=b.np;br=b.r;if(b.kind==="open")openL--;}});}
+      if(q.now&&b.drop&&!(DIR[q.n]&&DIR[q.n].rk&&DIR[q.n].rk<=starRk)&&(b.e<=-.25||(b.e<=-.1&&zs(q.n)<zs(b.drop)))){row.self=true;return;}if(b.drop)gone.add(b.drop);bp=b.np;br=b.r;if(b.kind==="open")openL--;}});}
   return {irb,risk,B,opp,days,budget,cap,lim,mode,moves,b0,cur,pB,pA,strat,dl,dAuto,kept:dropC.filter(p=>p.rp&&!plan.drops[p.n]).map(p=>p.n),w0:wp(b0.tot),w1:wp(cur.tot),gain:cur.exp-b0.exp,games:moves.reduce((s,m)=>s+m.games.length,0),regs,plan,o,soft,
     // best free agents with games left, shown when no move helps at all
     top:fa.map(x=>({x,g:days.filter(sp=>sp>=Math.max(TODAY+plLag(),x.w?x.wd:0)&&plays(x,sp)).length})).filter(q=>q.g).slice(0,4)};}
