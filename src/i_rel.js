@@ -4,6 +4,11 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.05",date:"2026-12-30",title:"App accuracy",notes:[
+    ["426","New","Analytics › Accuracy: how right the app has been. Past projections weren't saved, so every finished matchup is replayed morning by morning with only what was known that morning (box scores so far, that day's rosters and lineups, the same player projections and win-chance math) and checked against the final result. Win chance: how often the favorite won, a sure-and-right score, \"When the app said 70–80%, the favorite won …\", how it sharpens day by day, and every matchup with the app's call, Right, Wrong or Upset, from the first morning, halfway or the last morning, for all teams or yours."],
+    ["427","New","Accuracy › Categories: how often each category was called right on the first morning and halfway, how far each team's projected totals were from the real ones (and whether they run too high or too low), and how often Safe, Leaning and Toss-up categories were really won."],
+    ["428","New","Accuracy › Player projections: ESPN's projection (what the app uses), season so far and last 14 days graded game by game on the same games, the closest in each category, and who beat or fell short of their projection the most."],
+    ["429","New","Accuracy › Pickups and the planner: every pickup in a finished matchup scored by Pickup impact (categories won and cost, results changed), with the planner's own picks against the rest when the move tracker is on."]]},
   {v:"3.04",date:"2026-12-30",title:"Honest trade cards",notes:[
     ["420","Fix","Trade numbers are honest. Each trade is scored by itself first. A free agent pickup is a second number, shown only when the trade really opens an active spot. IR players due back within a week take active spots before any pickup, and when a roster is over the limit, its lowest-value players count as the likely drops, before and after the trade. Players listed OUT count from their return date instead of as zero."],
     ["421","New","Trade cards flag filler players, so you can see when dropping someone gives the same result as trading him. When the other team's roster is full, the card names who they would likely drop."],
