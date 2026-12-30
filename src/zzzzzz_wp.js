@@ -13,7 +13,9 @@
 // game-to-game spread of a counting stat, as variance per unit of total (roughly Poisson, points swing more)
 const WP_DISP={PTS:2.6,REB:1.4,AST:1.1,STL:.9,BLK:1,"3PM":.95,FGM:1.2,FTM:1.4};
 // projection error: share of what's left that a team's projection can be off by (minutes, rest days, injuries)
-const WP_ERR=.07,WP_PCTERR=.012;
+// 3.10 (BUG-439): was .07 and .012. Replaying every finished matchup, the first morning's projection was off by about
+// twice that (mostly later pickups), and 90%+ favorites won only 8 of 12. Wider early, still firm late in the week.
+const WP_ERR=.15,WP_PCTERR=.025;
 const wpPhi=z=>{const x=Math.abs(z)/Math.SQRT2,t=1/(1+.3275911*x),e=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return z>=0?(1+e)/2:(1-e)/2;};
 function wpCat(a,b,c){
   const rem=(s,k)=>Math.max(0,(+s.fin[k]||0)-(+s.now[k]||0)),x=val(a.fin,c),y=val(b.fin,c);let v=0;
