@@ -29,7 +29,7 @@ DW.pf={name:"Projected final score",desc:"Where every category is headed by the 
     let sure=0,lost=0,toss=0;
     const band=(F,c)=>{const v=val(F.fin,c),n=val(F.now,c);if(c[1]!=="pct"){const rem=Math.max(0,v-n)*.35;return [v-rem,v,v+rem,n];}
       const att=F.fin[c[3]]||1,f=Math.max(0,(att-(F.now[c[3]]||0))/att),s=.03*f;return [v-s,v,v+s,n];};
-    const rows=CATS.map(c=>{const A=band(a,c),B=band(b,c),p=dLogit(A[1],B[1],c);if(p>=.7)sure++;else if(p<=.3)lost++;else toss++;
+    const rows=CATS.map(c=>{const A=band(a,c),B=band(b,c),p=typeof catP==="function"?catP(a,b,c):dLogit(A[1],B[1],c);/* BUG-451 */if(p>=.7)sure++;else if(p<=.3)lost++;else toss++;
       const pc=c[1]==="pct",lo=pc?Math.min(A[0],B[0],A[3]||A[0],B[3]||B[0])-.01:0,hi=Math.max(A[2],B[2])*(pc?1:1.05)+(pc?.01:0)||1,pos=v=>((v-lo)/((hi-lo)||1)*100).toFixed(1)+"%";
       const tr=(X,cls,j)=>`<i class="dpb ${cls}" style="left:${pos(X[0])};width:calc(${pos(X[2])} - ${pos(X[0])})"></i><i class="dpd ${cls}" style="--n:${pos(X[3])};--f:${pos(X[1])};--d:${j}ms"></i>`;
       return `<div class="dpfr"><b>${esc(c[0])}</b><span class="dpft">${tr(A,"me",0)}${tr(B,"op",80)}</span><span class="num dpfv"><b class="${A[1]>=B[1]?"me":""}">${fmtC(c,A[1])}</b> <small class="muted">${fmtC(c,B[1])}</small></span></div>`;}).join("");
