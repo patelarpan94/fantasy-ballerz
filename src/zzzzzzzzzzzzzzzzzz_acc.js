@@ -24,7 +24,9 @@ const acPlayed=l=>!!l&&(l[10]==null||l[10]>0);
 function acSeasonPG(lines,d,from=1,minG=3){const t=acZ();let g=0;for(const k in lines){const sp=+k;if(sp<from||sp>=d)continue;const l=lines[k];if(!acPlayed(l))continue;g++;for(let i=0;i<AC_NS;i++)t[i]+=+l[i]||0;}
   return g>=minG?t.map(v=>v/g):null;}
 // what the app would have used that morning: ESPN's projection, else his season so far (same order as pjOf)
-function acProjPG(X,n,d){return X.pj(n)||acSeasonPG(X.lines(n),d);}
+// 3.10 (BUG-440): blended like pjOf, ESPN weight 10/(10+games before that day)
+function acProjPG(X,n,d){const pj=X.pj(n),ln=X.lines(n),ss=acSeasonPG(ln,d);if(!pj||!ss)return pj||ss;
+  let g=0;for(const k in ln)if(+k<d&&acPlayed(ln[k]))g++;const w=10/(10+g);return pj.map((v,i)=>w*v+(1-w)*(ss[i]||0));}
 // injuries weren't saved day by day, so a player who missed his NBA team's last two games (with box scores in) counts as out
 function acOut(X,p,d){let seen=0;for(let x=d-1;x>=Math.max(1,d-14)&&seen<2;x--){if(!X.game(p.t,x)||!X.hasDay(x))continue;if(acPlayed((p.d||{})[x]))return false;seen++;}return seen>=2;}
 const acStart=(p,sp)=>{const s=p.sl?p.sl[sp]:null;return s!=null&&s<12;};

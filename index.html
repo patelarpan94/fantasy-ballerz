@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycbyjnhCF002TeeWcwGzjwcXlT0F8mL_mr8eY2_uXvElZmW967dorBqzBNUffHoXiGmx6/exec", "env": "live", "build": "20261230230549", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/live"};var DF_ASSETS="";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycbyjnhCF002TeeWcwGzjwcXlT0F8mL_mr8eY2_uXvElZmW967dorBqzBNUffHoXiGmx6/exec", "env": "live", "build": "20261230231617", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/live"};var DF_ASSETS="";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -3869,7 +3869,11 @@ let ANMODE="proj";try{ANMODE=localStorage.getItem("dfAnMode")||"proj";}catch(e){
 // per-game line from a season array [PTS..MIN,GP]
 const pgLine=a=>a&&a[11]?a.slice(0,11).map(v=>v/a[11]):null;
 // a player's per-game line for projections: ESPN's projection, else his season line, else his last 30 days (BUG-344: a pickup with no ESPN projection counted as zero)
-const pjOf=p=>pgLine(p.pj)||(p.ss&&p.ss[11]?pgLine(p.ss):null)||(typeof recentPG==="function"?(recentPG(p.n,30)||{}).pg:null)||null;
+// 3.10 (BUG-440): ESPN's preseason projection fades as the season goes: weight 10/(10+games played) against the
+// season so far (needs 3 games). Replaying the finished matchups, this called more categories right than ESPN alone.
+const PJ_K=10;
+const pjBlend=(pj,ss)=>{const a=pgLine(pj),b=ss&&ss[11]>=3?pgLine(ss):null;if(!a)return b;if(!b)return a;const w=PJ_K/(PJ_K+ss[11]);return a.map((v,i)=>w*v+(1-w)*b[i]);};
+const pjOf=p=>pjBlend(p.pj,p.ss)||(p.ss&&p.ss[11]?pgLine(p.ss):null)||(typeof recentPG==="function"?(recentPG(p.n,30)||{}).pg:null)||null;
 // league baseline for z-scores: the top 150 projected players
 let _zb=null,_zbKey="";
 function zBase(){
@@ -4553,6 +4557,10 @@ document.addEventListener("click",e=>{
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.10",date:"2026-12-30",title:"Truer win chances and the games race",notes:[
+    ["439","Change","Win chances are less sure early in the matchup. Replaying every finished matchup showed that the first morning's projection misses by about twice what the app allowed for, mostly because of later pickups, and 90%+ favorites won only 8 of 12. Late in the week, leads still firm up as before."],
+    ["440","Change","Player projections now blend ESPN's preseason numbers with how each player is really doing. ESPN's share fades as games are played (half and half at 10 games), so the card, the planner, pickup ideas and trade tools all use truer numbers. Replaying past matchups, this called more categories right (PTS 63% to 76%)."],
+    ["441","New","The games race on the matchup card and the Matchup arena: games played plus games left for you and your opponent, pickups each of you has used, and how often starting 4 or more games more than the other team has won this season. Replaying past matchups, starting more games was the biggest single sign of who would win."]]},
   {v:"3.09",date:"2026-12-30",title:"Why playoff chances changed",notes:[
     ["436","New","Analytics › Playoff chances: pick any team and any week to see why its chance to make the playoffs went up or down. Each result that week (or how this week is going so far) and each roster change gets its share in percentage points, and the shares add up to the whole change. Rival results count too: a team you're chasing winning pushes you down. A line shows the team's chance at the start of every week, and a table shows records and chances around the playoff line before and after."],
     ["437","Fix","Playoff chances no longer jump around when no games have been played. The week in progress always uses the matchup card's numbers (before, it did only if your phone was on the current week), and every run uses the same random draws, so the number only moves when something real changes. The Season win plan now shows the same playoff chance as the tile."],
@@ -10081,7 +10089,7 @@ function dPlanBuild2(T,o){const opp=dOpp(T);if(!opp)return null;
   const skip=new Set(o.x);
   // BUG-413 (Arp 2026-12-29): don't suggest getting back a player you dropped this matchup
   const wk0=Math.max(1,DAYS[0]||TODAY),dropWk=new Set(Object.entries(OWN).filter(([n,ivs])=>ivs.some(iv=>iv.team===T&&iv.to!==Infinity&&iv.to>=wk0)).map(([n])=>n));
-  const faAll=Object.values(DIR).filter(D=>!ownerNow(D.n)&&!skip.has(D.n)&&!dropWk.has(D.n)&&INJ[D.n]!=="OUT"&&D.t&&days.some(sp=>gameOn(D.t,sp))).map(D=>{const r=recentPG(D.n,14),pj=pgLine(D.pj)||(r&&r.pg);if(!pj)return null;
+  const faAll=Object.values(DIR).filter(D=>!ownerNow(D.n)&&!skip.has(D.n)&&!dropWk.has(D.n)&&INJ[D.n]!=="OUT"&&D.t&&days.some(sp=>gameOn(D.t,sp))).map(D=>{const r=recentPG(D.n,14),pj=pjOf(D)||(r&&r.pg);if(!pj)return null;
       return {n:D.n,t:D.t,el:(D.el&&D.el.length?D.el:[11]),pj,z:zOf(pj),w:onWaivers(D.n),wd:wvDay(D.n),wc:wvClear(D.n)};}).filter(Boolean).sort((a,b)=>b.z-a.z);
   // BUG-418 (Arp 2026-12-30): the search only looked at the 18 best free agents overall, so a specialist never came up even when his category
   // was the target. Now the best four in each targeted category join them: by what they add over the games left, playing regularly lately
@@ -11898,7 +11906,9 @@ body.ddrail .dtile.dk-jc{display:none!important}
 // game-to-game spread of a counting stat, as variance per unit of total (roughly Poisson, points swing more)
 const WP_DISP={PTS:2.6,REB:1.4,AST:1.1,STL:.9,BLK:1,"3PM":.95,FGM:1.2,FTM:1.4};
 // projection error: share of what's left that a team's projection can be off by (minutes, rest days, injuries)
-const WP_ERR=.07,WP_PCTERR=.012;
+// 3.10 (BUG-439): was .07 and .012. Replaying every finished matchup, the first morning's projection was off by about
+// twice that (mostly later pickups), and 90%+ favorites won only 8 of 12. Wider early, still firm late in the week.
+const WP_ERR=.15,WP_PCTERR=.025;
 const wpPhi=z=>{const x=Math.abs(z)/Math.SQRT2,t=1/(1+.3275911*x),e=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return z>=0?(1+e)/2:(1-e)/2;};
 function wpCat(a,b,c){
   const rem=(s,k)=>Math.max(0,(+s.fin[k]||0)-(+s.now[k]||0)),x=val(a.fin,c),y=val(b.fin,c);let v=0;
@@ -13811,7 +13821,9 @@ const acPlayed=l=>!!l&&(l[10]==null||l[10]>0);
 function acSeasonPG(lines,d,from=1,minG=3){const t=acZ();let g=0;for(const k in lines){const sp=+k;if(sp<from||sp>=d)continue;const l=lines[k];if(!acPlayed(l))continue;g++;for(let i=0;i<AC_NS;i++)t[i]+=+l[i]||0;}
   return g>=minG?t.map(v=>v/g):null;}
 // what the app would have used that morning: ESPN's projection, else his season so far (same order as pjOf)
-function acProjPG(X,n,d){return X.pj(n)||acSeasonPG(X.lines(n),d);}
+// 3.10 (BUG-440): blended like pjOf, ESPN weight 10/(10+games before that day)
+function acProjPG(X,n,d){const pj=X.pj(n),ln=X.lines(n),ss=acSeasonPG(ln,d);if(!pj||!ss)return pj||ss;
+  let g=0;for(const k in ln)if(+k<d&&acPlayed(ln[k]))g++;const w=10/(10+g);return pj.map((v,i)=>w*v+(1-w)*(ss[i]||0));}
 // injuries weren't saved day by day, so a player who missed his NBA team's last two games (with box scores in) counts as out
 function acOut(X,p,d){let seen=0;for(let x=d-1;x>=Math.max(1,d-14)&&seen<2;x--){if(!X.game(p.t,x)||!X.hasDay(x))continue;if(acPlayed((p.d||{})[x]))return false;seen++;}return seen>=2;}
 const acStart=(p,sp)=>{const s=p.sl?p.sl[sp]:null;return s!=null&&s<12;};
@@ -14463,6 +14475,60 @@ const pwWhat=(k,P)=>`<p class="dsm pw-what">${PW_WHAT[k].replace("{P}",P||"")}</
 .pw-t small .ok{color:var(--win)}.pw-t small .bad{color:var(--loss)}
 .pw-tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.pw-tl .bad{color:var(--loss);font-weight:800}.pw-tl .ok{color:var(--win);font-weight:800}
 `;document.head.appendChild(s);}
+/* ============================================================================
+   3.10 (BUG-441, Arp 2026-12-30 picked it from the accuracy review): the games race.
+   Replaying every finished matchup, the team that started more games won most of
+   the time, and by 4 or more games almost always; most upsets were the underdog
+   starting more games. Pickups alone mattered less than total games started
+   (daily lineups, IR returns and pickups together). The matchup card and the
+   Matchup arena now show games started so far + games left for both teams, the
+   pickups each has used, and how often starting more games has won this season.
+   pkuGames / pkuRate are shared (the season sim reads pkuRate for expected pickups).
+   ============================================================================ */
+const PKU_K=3;    // weeks of league average mixed into a team's own pickup rate
+const PKU_BIG=4;  // "clearly more games"
+// a started player played that day (no minutes saved = played)
+const pkuPlayed=l=>!!l&&(l[10]==null||l[10]>0);
+const pkuStarted=(p,sp)=>{const s=(p.sl||{})[sp];return s!=null&&s<12&&pkuPlayed((p.d||{})[sp]);};
+// games started (and played) by a team on days a..b
+function pkuStarts(T,a,b){if(!TEAMS[T])return 0;let g=0;TEAMS[T].P.forEach(p=>{for(let sp=a;sp<=b;sp++)if(pkuStarted(p,sp))g++;});return g;}
+// games a team got that week from players who weren't on its roster on the week's first day
+function pkuGames(T,n){const w=WEEKS.find(x=>x[0]===n);if(!w||!TEAMS[T])return 0;const a=w[1],b=Math.min(w[2],TODAY-1);let g=0;
+  TEAMS[T].P.forEach(p=>{if((p.sl||{})[a]!=null)return;for(let sp=a;sp<=b;sp++)if(pkuStarted(p,sp))g++;});return g;}
+const pkuWeeks=()=>WEEKS.filter(w=>w[2]<TODAY&&(W[w[0]]||[]).length);
+let PKU_C=null;
+function pkuData(){const k=[TODAY,Object.keys(STATS).length,Object.keys(TEAMS).length,typeof OWN==="object"?Object.keys(OWN).length:0].join("|");
+  if(PKU_C&&PKU_C.k===k)return PKU_C;
+  const g={};let sum=0,cnt=0;
+  pkuWeeks().forEach(w=>(W[w[0]]||[]).forEach(pr=>pr.forEach(T=>{if(!TEAMS[T])return;const x=pkuGames(+T,w[0]);(g[T]=g[T]||[]).push(x);sum+=x;cnt++;})));
+  const lg=cnt?sum/cnt:0,rate={};
+  Object.keys(TEAMS).forEach(T=>{const a=g[T]||[];rate[T]=(a.reduce((s,x)=>s+x,0)+PKU_K*lg)/(a.length+PKU_K);});
+  // how often the team that started more games won (ties skipped)
+  let won=0,n=0,wonB=0,nB=0;try{const M=typeof acData==="function"?acData().M:[];
+    M.forEach(m=>{if(m.res===.5)return;const w=WEEKS.find(x=>x[0]===m.n);if(!w)return;const d=pkuStarts(+m.A,w[1],w[2])-pkuStarts(+m.B,w[1],w[2]);
+      if(d){n++;if((d>0)===(m.res===1))won++;}if(Math.abs(d)>=PKU_BIG){nB++;if((d>0)===(m.res===1))wonB++;}});}catch(e){}
+  PKU_C={k,g,lg,rate,won,n,wonB,nB};return PKU_C;}
+// player-games a week a team usually gets from pickups (its own weeks mixed with the league's)
+function pkuRate(T){try{return pkuData().rate[T]||0;}catch(e){return 0;}}
+// the card line: games started + left for both teams, pickups used, what more games has meant
+function pkuLine(me,opp){try{
+  if(!TEAMS[me]||!TEAMS[opp]||!DAYS||!DAYS.includes(TODAY))return "";
+  const a=DAYS[0],y=TODAY-1,s1=pkuStarts(me,a,y),s2=pkuStarts(opp,a,y),l1=gamesLeft(me),l2=gamesLeft(opp),t1=s1+l1,t2=s2+l2;
+  const nm=esc(typeof PHONE==="function"&&PHONE()&&typeof dShort==="function"?dShort(opp):TEAMS[opp].name);
+  const lim=addLimitFor(TODAY),u=T=>typeof plUsedWk==="function"?plUsedWk(T):0;
+  const pk=lim?` · pickups used <b class="num">${u(me)}</b> of ${lim} for you, <b class="num">${u(opp)}</b> for them`:"";
+  const D=pkuData(),gap=t1-t2;
+  const why=D.nB>=8?`<small>This season, starting ${PKU_BIG} or more games more than the other team won ${D.wonB} of ${D.nB} matchups${gap<=-PKU_BIG?". A pickup who plays on their light days closes the gap":""}.</small>`:"";
+  return `<p class="pk-line">Games: you <b class="num">${s1}</b> played + <b class="num">${l1}</b> left = <b class="num">${t1}</b> · ${nm} <b class="num">${s2}</b> + <b class="num">${l2}</b> = <b class="num">${t2}</b>${pk}.${why?" ":""}${why}</p>`;}catch(e){return "";}}
+// on the matchup card
+if(typeof matchupHero==="function"){const pkuHero0=matchupHero;
+  matchupHero=function(){const h=pkuHero0.apply(this,arguments);const opp=M&&M.opp;if(!h||!opp)return h;const ln=pkuLine(cur,opp);if(!ln)return h;
+    const i=h.lastIndexOf("</section>");return i<0?h:h.slice(0,i)+ln+h.slice(i);};}
+// on the Matchup arena (New Era + boards), under its games-left bar
+if(typeof DW==="object"&&DW.xa&&DW.xa.view){const pkuXa0=DW.xa.view;
+  DW.xa.view=function(w,T){const h=pkuXa0.apply(this,arguments);let opp=null;try{opp=dOpp(T);}catch(e){}if(!opp||typeof h!=="string")return h;const ln=pkuLine(T,opp);if(!ln)return h;
+    const i=h.lastIndexOf("</div>");return i<0?h:h.slice(0,i)+ln+h.slice(i);};}
+(function(){try{const st=document.createElement("style");st.textContent=`.pk-line{margin:8px 2px 0;font-size:12.5px;line-height:1.45;color:var(--muted,#8a93a6)}.pk-line b{color:var(--ink,inherit)}.pk-line small{display:block;font-size:11.5px;opacity:.85}.xa .pk-line{text-align:center;color:#aab4d4}.xa .pk-line b{color:#fff}`;document.head.appendChild(st);}catch(e){}})();
 /* ============================================================================
    NEW ERA LOOK (2.18, Arp 2026-10-30: "modernize the UI a bit more. Make it a theme called NEW ARP"; Arp renamed it New Era the same day).
    Display › Look: Classic | New Era, saved per login (prefs.style, localStorage dfStyle). Works with

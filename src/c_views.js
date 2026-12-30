@@ -956,7 +956,11 @@ let ANMODE="proj";try{ANMODE=localStorage.getItem("dfAnMode")||"proj";}catch(e){
 // per-game line from a season array [PTS..MIN,GP]
 const pgLine=a=>a&&a[11]?a.slice(0,11).map(v=>v/a[11]):null;
 // a player's per-game line for projections: ESPN's projection, else his season line, else his last 30 days (BUG-344: a pickup with no ESPN projection counted as zero)
-const pjOf=p=>pgLine(p.pj)||(p.ss&&p.ss[11]?pgLine(p.ss):null)||(typeof recentPG==="function"?(recentPG(p.n,30)||{}).pg:null)||null;
+// 3.10 (BUG-440): ESPN's preseason projection fades as the season goes: weight 10/(10+games played) against the
+// season so far (needs 3 games). Replaying the finished matchups, this called more categories right than ESPN alone.
+const PJ_K=10;
+const pjBlend=(pj,ss)=>{const a=pgLine(pj),b=ss&&ss[11]>=3?pgLine(ss):null;if(!a)return b;if(!b)return a;const w=PJ_K/(PJ_K+ss[11]);return a.map((v,i)=>w*v+(1-w)*b[i]);};
+const pjOf=p=>pjBlend(p.pj,p.ss)||(p.ss&&p.ss[11]?pgLine(p.ss):null)||(typeof recentPG==="function"?(recentPG(p.n,30)||{}).pg:null)||null;
 // league baseline for z-scores: the top 150 projected players
 let _zb=null,_zbKey="";
 function zBase(){
