@@ -22,7 +22,7 @@ function pcRows(a,b){const A=fcProj(a),B=fcProj(b),done=!!(A.done&&B.done),rec=h
 const pcMargin=(c,d)=>{const v=Math.abs(d);if(c[1]==="pct")return v<.0005?"even":dPctTxt(v);const r=Math.round(v);return r?String(r):v<1e-9?"even":"<1";};
 const pcPct=p=>{const v=Math.round(p*100);return v>=100&&p<1?">99":v<=0&&p>0?"<1":String(v);};
 const pcNm=id=>esc(PHONE()?dShort(id):TEAMS[id].name);
-function pcOne(m,T){const me=m.a===T,started=m.rows.some(r=>r.nx||r.ny);
+function pcOne(m,T){const me=m.a===T&&T===myTeamNum(),started=m.rows.some(r=>r.nx||r.ny);
   const head=`<div class="pc-top"><span class="pc-vs"><b>${pcNm(m.a)}</b> <span class="muted">vs</span> <b>${pcNm(m.b)}</b></span>
     <span class="pc-rec"><b class="num">${m.rec.join("-")}</b> <small class="muted">${m.done?"final":"projected"}</small></span>
     ${m.wp!=null&&!m.done?`<span class="pc-wp ${m.wp>=.5?"w":"l"}"><b class="num">${pcPct(m.wp)}%</b> <small class="muted">to win</small></span>`:""}</div>`;
@@ -41,10 +41,10 @@ function pcAll(T){const n=wk[0],pairs=(W[n]||[]).filter(([a,b])=>TEAMS[a]&&TEAMS
     return `<div class="pc-m${top?" me":""}"><div class="pc-mh"><b>${pcNm(m.a)}</b><span class="num pc-mr">${m.rec.join("-")}${m.wp!=null&&!m.done?` <small class="muted">· ${pcPct(m.wp)}%</small>`:m.done?` <small class="muted">· final</small>`:""}</span><b>${pcNm(m.b)}</b></div>
       <div class="pc-g">${m.rows.map(r=>{const lead=Math.abs(r.d)<1e-9?0:r.d>0?1:-1,pw=lead>=0?r.p:1-r.p,s=m.done?1:Math.min(1,Math.max(0,(pw-.5)*2));
         return `<span class="pc-cell ${lead>0?"a":lead<0?"b":"t"}" style="--s:${s.toFixed(2)}" title="${esc(r.c[0])}: ${fmtC(r.c,r.x)} vs ${fmtC(r.c,r.y)}${m.done?"":" · "+pcPct(pw)+"%"}"><small>${esc(r.c[0])}</small><b>${lead?esc(tmInit(lead>0?m.a:m.b)):"="}</b><em class="num">${lead?"+"+pcMargin(r.c,r.d):"even"}</em></span>`;}).join("")}</div></div>`;}).join("")}</div>
-    <p class="dsm muted">Each square: the category, who is projected to win it and by how much. Stronger color = surer. Your matchup is first.</p>`;}
+    <p class="dsm muted">Each square: the category, who is projected to win it and by how much. Stronger color = surer. The matchup of the team picked at the top is first.</p>`;}
 DW.pc={name:"Projected categories",desc:"Every category for the week: both teams' projected totals, who is projected to win it, by how much, and the chance. Another tab shows every matchup in the league.",s:"f",
   view(w,T0){const T=TEAMS[cur]?+cur:T0;if(!TEAMS[T])return dashEmpty("Pick a team at the top.");const tab=pcTab(),opp=dOpp(T);
-    const tabs=`<div class="og-tabs" role="tablist" aria-label="Projected categories"><button role="tab" data-pctab="me" aria-selected="${tab==="me"}">${T===myTeamNum()?"Your matchup":esc(dShort(T))+"'s matchup"}</button><button role="tab" data-pctab="all" aria-selected="${tab==="all"}">Every matchup</button></div>`;
+    const tabs=`<div class="og-tabs" role="tablist" aria-label="Projected categories"><button role="tab" data-pctab="me" aria-selected="${tab==="me"}">${T===myTeamNum()?"Your matchup":"This matchup"}</button><button role="tab" data-pctab="all" aria-selected="${tab==="all"}">Every matchup</button></div>`;
     let body;try{body=tab==="all"?pcAll(T):!opp?dashEmpty("No matchup this week."):pcOne(pcRows(T,opp),T)+`<p class="dsm muted">Projected = what each team has now plus what its lineups are projected to add in the games left. Chance and words are the same as on the matchup card (Safe 90%+, Leaning 60%+, Toss-up 40-60%).</p>`;}
     catch(e){body=dashEmpty("This couldn't load right now.");}
     return tabs+body;}};
