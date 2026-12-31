@@ -26,7 +26,7 @@ function pcOne(m,T){const me=m.a===T&&T===myTeamNum(),started=m.rows.some(r=>r.n
   const head=`<div class="pc-top"><span class="pc-vs"><b>${pcNm(m.a)}</b> <span class="muted">vs</span> <b>${pcNm(m.b)}</b></span>
     <span class="pc-rec"><b class="num">${m.rec.join("-")}</b> <small class="muted">${m.done?"final":"projected"}</small></span>
     ${m.wp!=null&&!m.done?`<span class="pc-wp ${m.wp>=.5?"w":"l"}"><b class="num">${pcPct(m.wp)}%</b> <small class="muted">to win</small></span>`:""}</div>`;
-  const hd=`<li class="pc-h" aria-hidden="true"><span>Cat</span><span>${esc(tmInit(m.a))}</span><span>${esc(tmInit(m.b))}</span><span>Projected winner</span><span>${m.done?"":"Chance"}</span></li>`;
+  const hd=`<li class="pc-h" aria-hidden="true"><span>Cat</span><span>${esc(tmInit(m.a))}</span><span>${esc(tmInit(m.b))}</span><span>${m.done?"Winner":"Projected winner"}</span><span>${m.done?"":"Chance"}</span></li>`;
   const li=m.rows.map(r=>{const lead=Math.abs(r.d)<1e-9?0:r.d>0?1:-1,w=lead>0?m.a:lead<0?m.b:0,pw=lead>=0?r.p:1-r.p;
     const [lc,lt]=m.done?["",""]:catLbl(r.p),cls=lead>0?"w":lead<0?"l":"t";
     const who=!w?`<span class="pc-who t">Even</span>`:`<span class="pc-who ${cls}"><b>${w===T&&me?"You":pcNm(w)}</b> by <b class="num">${pcMargin(r.c,r.d)}</b></span>`;

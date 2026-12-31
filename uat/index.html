@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Ballerz UAT">
 <meta name="theme-color" content="#17202c">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100dvh}button,.key{touch-action:manipulation}@media (max-width:640px){input,select,textarea{font-size:16px!important}}body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--topbg,#17202c);z-index:8;pointer-events:none}</style>
-<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261231000012", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
+<script>window.DF_CONFIG={"backend": "https://script.google.com/macros/s/AKfycby3ghL7eesprTdB1BCH0Jblp8_8zt3u9VhVwRazRg-6fvgDD3h78ANdud_8JGQ7R3j9/exec", "env": "uat", "build": "20261231000101", "mcp": "https://ballerz-claude.patelarpan94.workers.dev/uat"};var DF_ASSETS="../";</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -14621,7 +14621,7 @@ function pcOne(m,T){const me=m.a===T&&T===myTeamNum(),started=m.rows.some(r=>r.n
   const head=`<div class="pc-top"><span class="pc-vs"><b>${pcNm(m.a)}</b> <span class="muted">vs</span> <b>${pcNm(m.b)}</b></span>
     <span class="pc-rec"><b class="num">${m.rec.join("-")}</b> <small class="muted">${m.done?"final":"projected"}</small></span>
     ${m.wp!=null&&!m.done?`<span class="pc-wp ${m.wp>=.5?"w":"l"}"><b class="num">${pcPct(m.wp)}%</b> <small class="muted">to win</small></span>`:""}</div>`;
-  const hd=`<li class="pc-h" aria-hidden="true"><span>Cat</span><span>${esc(tmInit(m.a))}</span><span>${esc(tmInit(m.b))}</span><span>Projected winner</span><span>${m.done?"":"Chance"}</span></li>`;
+  const hd=`<li class="pc-h" aria-hidden="true"><span>Cat</span><span>${esc(tmInit(m.a))}</span><span>${esc(tmInit(m.b))}</span><span>${m.done?"Winner":"Projected winner"}</span><span>${m.done?"":"Chance"}</span></li>`;
   const li=m.rows.map(r=>{const lead=Math.abs(r.d)<1e-9?0:r.d>0?1:-1,w=lead>0?m.a:lead<0?m.b:0,pw=lead>=0?r.p:1-r.p;
     const [lc,lt]=m.done?["",""]:catLbl(r.p),cls=lead>0?"w":lead<0?"l":"t";
     const who=!w?`<span class="pc-who t">Even</span>`:`<span class="pc-who ${cls}"><b>${w===T&&me?"You":pcNm(w)}</b> by <b class="num">${pcMargin(r.c,r.d)}</b></span>`;
