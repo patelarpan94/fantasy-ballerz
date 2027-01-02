@@ -902,9 +902,14 @@ function syncEspn_(full, maxDays) {
   days.sort(function (a, b) { return a - b; });
   var cap = maxDays || 4;
   if (days.length > cap) days = days.slice(0, cap - 1).concat(days.indexOf(last) >= 0 ? [last] : days.slice(cap - 1, cap));
+  // BUG-453: ESPN fantasy applies the NBA's stat corrections (a block or a rebound added a day later), so every
+  // finished day is read once more 30 hours after it was saved. Four a run, oldest first; the stats doc keeps fix: 1.
+  var fixes = [];
+  for (sp = 1; sp < last && fixes.length < 4; sp++) { var dd = M.days[sp]; if (dd && dd.final && !dd.fix && days.indexOf(sp) < 0 && now - (dd.finalAt || 0) > 30 * 3600e3) fixes.push(sp); }
+  days = days.concat(fixes);
   days.forEach(function (sp) {
     try {
-      var r = syncDay_(sp, TODAY, now, M);
+      var r = syncDay_(sp, TODAY, now, M, fixes.indexOf(sp) >= 0);
       if (r.live) live = r.live;
       log.push('day ' + sp + ': ' + r.msg);
     } catch (e) { log.push('day ' + sp + ' failed: ' + e); }
@@ -1013,8 +1018,14 @@ function syncRosters_(LG, last, now, done) {
   for (var sp = 1; sp <= end; sp++) { if (sp >= first) want.push(sp); else if (!saved[sp]) gaps.push(sp); }
   want = gaps.reverse().slice(0, 10).concat(want);
   for (var w = 0; w < want.length; w++) { sp = want[w];
-    var jr = getJson_(LG + '?view=mRoster&scoringPeriodId=' + sp), r = {}, any = false;
+    var jr = getJson_(LG + '?view=mRoster&view=mTeam&scoringPeriodId=' + sp), r = {}, any = false, nm = {}, rec = {};
     (jr.teams || []).forEach(function (t) {
+      // BUG-454: ESPN team names ride along, so a team renamed on ESPN shows its new name in the app
+      var tn = String(t.name || [t.location, t.nickname].filter(Boolean).join(' ')).trim();
+      if (tn) nm['t' + t.id] = tn.slice(0, 60);
+      // BUG-455: ESPN's own category record, so Standings can show whether the app's results match ESPN
+      var ro = g_(t, 'record', 'overall');
+      if (ro) rec['t' + t.id] = [+ro.wins || 0, +ro.losses || 0, +ro.ties || 0];
       var es = g_(t, 'roster', 'entries');
       if (!es || !es.length) return;
       r['t' + t.id] = es.map(function (e) {
@@ -1023,15 +1034,16 @@ function syncRosters_(LG, last, now, done) {
       }).filter(Boolean);
       any = true;
     });
-    if (any) { putDoc_('espn', SEASON + '_d' + sp, {season: SEASON, sp: sp, at: now, r: r}); n++; }
+    if (any) { putDoc_('espn', SEASON + '_d' + sp, {season: SEASON, sp: sp, at: now, r: r, n: nm, rec: rec}); n++; }
   }
   return 'rosters ' + n + ' days';
 }
 
 /* box scores for one day. Finished games are cached for 6 hours so each
    minute only re-reads the games still going. */
-function syncDay_(sp, TODAY, now, M) {
+function syncDay_(sp, TODAY, now, M, recheck) {
   var sb = getJson_(ESPN + '/scoreboard?dates=' + dayStr_(sp, 'yyyyMMdd')), evs = sb.events || [];
+  if (recheck && (!sb.events || !evs.length && M.tips[sp])) return {live: null, msg: 'recheck skipped, no answer'};
   var cache = CacheService.getScriptCache(), lines = {}, info = {}, shots = {}, pieces = [], allPost = evs.length > 0, need = [];
   var tips = evs.map(function (ev) { return new Date(ev.date).getTime(); }).filter(function (x) { return x > 0; });
   if (tips.length) M.tips[sp] = [Math.min.apply(null, tips), Math.max.apply(null, tips)];
@@ -1039,8 +1051,8 @@ function syncDay_(sp, TODAY, now, M) {
     var state = stateOf_(ev);
     if (state !== 'post') allPost = false;
     if (state === 'pre') return;
-    var hit = state === 'post' ? cache.get('g' + ev.id) : null;
-    if (hit) { useGame_(JSON.parse(hit), lines, info, shots, pieces); return; }
+    var hit = state === 'post' && !recheck ? cache.get('g' + ev.id) : null;
+    if (hit) { var G0 = JSON.parse(hit); if (g_(ev, 'competitions', 0, 'type', 'abbreviation') === 'CC') { if (G0.h) pieces.push(G0.h); return; } useGame_(G0, lines, info, shots, pieces); return; }
     need.push(ev);
   });
   var sums = getAllJson_(need.map(function (ev) { return ESPN + '/summary?event=' + ev.id; }));
@@ -1053,6 +1065,8 @@ function syncDay_(sp, TODAY, now, M) {
       if (stateOf_(ev) === 'post' && g_(ev, 'competitions', 0, 'type', 'abbreviation') !== 'ALLSTAR') G.h = histGame_(s, ev, dayStr_(sp, 'yyyy-MM-dd'));
     } catch (e) { allPost = false; return; }
     if (stateOf_(ev) === 'post') { try { cache.put('g' + ev.id, JSON.stringify(G), 21600); } catch (e) {} }
+    // BUG-452: the NBA Cup final doesn't count for fantasy on ESPN (it's left out of the schedule too); keep it for History only
+    if (g_(ev, 'competitions', 0, 'type', 'abbreviation') === 'CC') { if (G.h) pieces.push(G.h); return; }
     useGame_(G, lines, info, shots, pieces);
   });
   var live = null;
@@ -1069,16 +1083,19 @@ function syncDay_(sp, TODAY, now, M) {
     });
     live = {day: TODAY, at: now, g: g};
   }
+  // a second read that missed a game never replaces the good copy: it's tried again next time
+  if (recheck && evs.length && !allPost) return {live: null, msg: 'recheck skipped, a game did not answer'};
   var d = M.days[sp] || (M.days[sp] = {}), final = allPost || (!evs.length && sp < TODAY);
   if (final && !d.final) d.finalAt = now;
   d.final = final;
-  if (final && !d.hist) {
+  if (final && (!d.hist || recheck)) {
     var H = mergeHist_(pieces);
     if (H.g.length) putDoc_('hist', SEASON + '_d' + sp, {season: SEASON, sp: sp, at: now, g: H.g, p: H.p, l: H.l, s: H.s});
     d.hist = true;
   }
   var st = {season: SEASON, sp: sp, final: final, at: now, lines: lines, info: info};
   if (d.hist) st.hist = 1;
+  if (final && (recheck || d.fix)) { st.fix = 1; d.fix = true; }
   putDoc_('stats', SEASON + '_d' + sp, st);
   if (Object.keys(shots).length) putDoc_('shots', SEASON + '_d' + sp, {season: SEASON, sp: sp, at: now, p: shots});
   return {live: live, msg: evs.length + ' games, ' + Object.keys(lines).length + ' lines' + (final ? ', final' : '') + (need.length ? ', ' + need.length + ' read' : '')};

@@ -39,7 +39,7 @@ DW.fw={name:"First to the wire",desc:"New multi-game absences within minutes of 
 
 // alert on the dashboard + a toast anywhere in the app the first time a new one shows up
 {const _a=dashAlerts;dashAlerts=function(T){const out=_a.apply(this,arguments);try{if(T&&T===myTeamNum()){const seen=new Set(wireSeen()),f=dWire().filter(s=>!seen.has(wireKey(s))&&s.bens.some(b=>!b.own));
-  if(f.length){const s=f[0],b=s.bens.find(x=>!x.own);out.unshift({lv:"warn",t:`${s.n} was just ruled out (${wireBack(s)}). ${b.n} gains the most and is ${b.w?"on waivers":"a free agent"}. See First to the wire.`,go:["dash",""]});}}}catch(e){}return out;};}
+  if(f.length){const s=f[0],b=s.bens.find(x=>!x.own);out.unshift({lv:"warn",t:`${s.n} was just ruled out (${wireBack(s)}). ${b.n} gains the most and is ${b.w?"on waivers":"a free agent"}. See First to the wire.`,go:["dash","fw"]});}}}catch(e){}return out;};}
 const WIRE_TOASTED=new Set();
 {const _rr=renderRosters;renderRosters=function(){const r=_rr.apply(this,arguments);
   try{if(myTeamNum()&&NBA){const seen=new Set(wireSeen());const f=dWire().filter(s=>!seen.has(wireKey(s))&&!WIRE_TOASTED.has(wireKey(s))&&s.bens.some(b=>!b.own));
