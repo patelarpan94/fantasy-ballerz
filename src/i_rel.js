@@ -8,7 +8,8 @@ const RELEASES=[
     ["452","Fix","The NBA Cup final (Spurs vs Celtics, Dec 11) counted toward matchup 8, but it doesn't count on ESPN. It's left out now (it stays in History), so matchup 8 results and the standings match ESPN."],
     ["453","Fix","The NBA fixes box scores a day or two later (a block or a rebound added), and ESPN counts those stat corrections. The app never read a finished day again, so a few categories (for example a 15-15 BLK tie in matchup 10) came out different. Every finished day is now read once more about a day later, and all past days get re-read once."],
     ["454","Fix","A team renamed on ESPN shows its new name here too (Raaj's Rowdy Team is now Capture the Flagg)."],
-    ["455","New","League › Standings says whether every team's record matches ESPN, and lists any team that doesn't, with both records."]]},
+    ["455","New","League › Standings says whether every team's record matches ESPN, and lists any team that doesn't, with both records."],
+    ["456","Fix","The tabs on a player card (News, Game log, Shots) did nothing since 3.14: the new Projected categories tile's tab buttons used the same tag and caught every tap. They work again."]]},
   {v:"3.14",date:"2026-12-30",title:"Projected categories on the Dashboard",notes:[
     ["450","New","New Era + has a Categories section with the Projected categories tile: for every category, both teams' projected totals, who is projected to win it, by how much (for example REB: Cloud Team by 14), and the chance, with the same numbers and words as the matchup card. The Every matchup tab shows it for each matchup in the league. It follows the team and matchup picked at the top, and past weeks show the final margins. It's also in + Add widget."],
     ["451","Fix","The Projected final score tile counts safe and toss-up categories with the same chances as the matchup card."]]},

@@ -44,11 +44,12 @@ function pcAll(T){const n=wk[0],pairs=(W[n]||[]).filter(([a,b])=>TEAMS[a]&&TEAMS
     <p class="dsm muted">Each square: the category, who is projected to win it and by how much. Stronger color = surer. The matchup of the team picked at the top is first.</p>`;}
 DW.pc={name:"Projected categories",desc:"Every category for the week: both teams' projected totals, who is projected to win it, by how much, and the chance. Another tab shows every matchup in the league.",s:"f",
   view(w,T0){const T=TEAMS[cur]?+cur:T0;if(!TEAMS[T])return dashEmpty("Pick a team at the top.");const tab=pcTab(),opp=dOpp(T);
-    const tabs=`<div class="og-tabs" role="tablist" aria-label="Projected categories"><button role="tab" data-pctab="me" aria-selected="${tab==="me"}">${T===myTeamNum()?"Your matchup":"This matchup"}</button><button role="tab" data-pctab="all" aria-selected="${tab==="all"}">Every matchup</button></div>`;
+    const tabs=`<div class="og-tabs" role="tablist" aria-label="Projected categories"><button role="tab" data-pcattab="me" aria-selected="${tab==="me"}">${T===myTeamNum()?"Your matchup":"This matchup"}</button><button role="tab" data-pcattab="all" aria-selected="${tab==="all"}">Every matchup</button></div>`;
     let body;try{body=tab==="all"?pcAll(T):!opp?dashEmpty("No matchup this week."):pcOne(pcRows(T,opp),T)+`<p class="dsm muted">Projected = what each team has now plus what its lineups are projected to add in the games left. Chance and words are the same as on the matchup card (Safe 90%+, Leaning 60%+, Toss-up 40-60%).</p>`;}
     catch(e){body=dashEmpty("This couldn't load right now.");}
     return tabs+body;}};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-pctab]");if(!b)return;e.preventDefault();e.stopPropagation();try{localStorage.setItem(PC_LS,b.dataset.pctab);}catch(x){}dashDraw();},true);
+// BUG-456: its own attribute; sharing data-pctab with the player card made this capture listener swallow every player card tab tap (News, Game log, Shots)
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pcattab]");if(!b)return;e.preventDefault();e.stopPropagation();try{localStorage.setItem(PC_LS,b.dataset.pcattab);}catch(x){}dashDraw();},true);
 
 // BUG-451: Projected final score (zi_dash3 DW.pf) now counts safe / toss-up with catP, like the card
 
