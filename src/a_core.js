@@ -235,12 +235,16 @@ function buildPlayoffs(){
     rounds.push({n,pairs});W[n]=pairs.filter(p=>p.a&&p.b).map(p=>[p.a,p.b]);slots=next;}
   PO={rounds,champ:slots[0]||null,seeds:order.slice(0,P)};
 }
+// BUG-454 (audit 2027-01-01): mirroring ESPN, a team renamed on ESPN (Raaj's Rowdy Team -> Capture the Flagg) kept its old name here.
+// Roster pulls now carry ESPN's team names (espn doc n); the newest one wins, on screen only (the league doc keeps its own).
+function espnNames(){if(!mirror()||!L?.teams)return;let bd=-1;for(const k in ESPNDAYS)if(ESPNDAYS[k]?.n&&+k>bd)bd=+k;if(bd<0)return;
+  const n=ESPNDAYS[bd].n;L.teams.forEach(t=>{const x=n[t.id];if(x&&typeof x==="string")t.name=x;});}
 function rebuild(){
   if(!L)return;
   CATS=(L.cats||DEFAULT_CATS).map(k=>CATDEF[k]).filter(Boolean);
   LINEUP=[];CAP={};SLOT_KEYS.forEach(k=>{const id=SLOT_ID[k],c=+L.slots[k]||0;CAP[id]=(CAP[id]||0)+c;if(id<12)for(let i=0;i<c;i++)LINEUP.push(id);});
   ROSTER_MAX=SLOT_KEYS.reduce((s,k)=>s+(+L.slots[k]||0),0);
-  buildDir();buildOwnership();buildTeams();buildSchedule();buildStandings();buildPlayoffs();
+  espnNames();buildDir();buildOwnership();buildTeams();buildSchedule();buildStandings();buildPlayoffs();
   LIVE=NBA&&NBA.live&&NBA.live.day===TODAY?NBA.live:null;UPDATED=NBA?.at||0;
 }
 

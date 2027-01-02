@@ -44,7 +44,7 @@ onmessage=function(e){var d=e.data;__in=d.docs;__out=[];
   if(!__meta)__meta={days:{},tips:{}};__espn=d.espn||[];
   // what's saved is the truth: a day whose save failed gets pulled again
   for(var k in __meta.days)if(!d.days[k]){__meta.days[k].final=false;__meta.days[k].hist=false;}
-  for(var sp in d.days){var a=__meta.days[sp]||(__meta.days[sp]={}),b=d.days[sp];a.final=!!b.final;if(b.final)a.finalAt=a.finalAt||b.finalAt;a.hist=!!b.hist;}
+  for(var sp in d.days){var a=__meta.days[sp]||(__meta.days[sp]={}),b=d.days[sp];a.final=!!b.final;if(b.final)a.finalAt=a.finalAt||b.finalAt;a.hist=!!b.hist;a.fix=!!b.fix;}
   var msg;try{msg=syncEspn_(d.full,d.maxDays||4);}catch(x){msg="failed: "+x;}
   postMessage({id:d.id,msg:msg,out:__out,meta:__meta});};
 `;
@@ -57,7 +57,7 @@ function feedWorker(){
 const feedStrip=d=>{if(!d)return null;const {id,...v}=d;return v;};
 function feedRun(full,maxDays){return new Promise(res=>{const id=++FEED.id;FEED.cb[id]=res;
   const docs={};if(L)docs["league/"+SEASON]=feedStrip(L);if(NBA)docs["nba/"+SEASON]=feedStrip(NBA);
-  const days={};Object.values(STATS||{}).forEach(s=>{if(s&&s.sp!=null)days[s.sp]={final:!!s.final,finalAt:s.at||0,hist:!!s.hist};});
+  const days={};Object.values(STATS||{}).forEach(s=>{if(s&&s.sp!=null)days[s.sp]={final:!!s.final,finalAt:s.at||0,hist:!!s.hist,fix:!!s.fix};});
   feedWorker().postMessage({id,full,maxDays,docs,days,espn:Object.keys(ESPNDAYS).map(Number)});});}
 const feedSame=(a,b)=>{const x={...a},y={...b};delete x.at;delete y.at;delete x.id;delete y.id;return JSON.stringify(x)===JSON.stringify(y);};
 async function feedSave(out){let n=0;
