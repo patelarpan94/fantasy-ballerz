@@ -903,9 +903,9 @@ function syncEspn_(full, maxDays) {
   var cap = maxDays || 4;
   if (days.length > cap) days = days.slice(0, cap - 1).concat(days.indexOf(last) >= 0 ? [last] : days.slice(cap - 1, cap));
   // BUG-453: ESPN fantasy applies the NBA's stat corrections (a block or a rebound added a day later), so every
-  // finished day is read once more 30 hours after it was saved. Two a run, oldest first; the stats doc keeps fix: 1.
+  // finished day is read once more 30 hours after it was saved. Four a run, oldest first; the stats doc keeps fix: 1.
   var fixes = [];
-  for (sp = 1; sp < last && fixes.length < 2; sp++) { var dd = M.days[sp]; if (dd && dd.final && !dd.fix && days.indexOf(sp) < 0 && now - (dd.finalAt || 0) > 30 * 3600e3) fixes.push(sp); }
+  for (sp = 1; sp < last && fixes.length < 4; sp++) { var dd = M.days[sp]; if (dd && dd.final && !dd.fix && days.indexOf(sp) < 0 && now - (dd.finalAt || 0) > 30 * 3600e3) fixes.push(sp); }
   days = days.concat(fixes);
   days.forEach(function (sp) {
     try {
@@ -1043,6 +1043,7 @@ function syncRosters_(LG, last, now, done) {
    minute only re-reads the games still going. */
 function syncDay_(sp, TODAY, now, M, recheck) {
   var sb = getJson_(ESPN + '/scoreboard?dates=' + dayStr_(sp, 'yyyyMMdd')), evs = sb.events || [];
+  if (recheck && (!sb.events || !evs.length && M.tips[sp])) return {live: null, msg: 'recheck skipped, no answer'};
   var cache = CacheService.getScriptCache(), lines = {}, info = {}, shots = {}, pieces = [], allPost = evs.length > 0, need = [];
   var tips = evs.map(function (ev) { return new Date(ev.date).getTime(); }).filter(function (x) { return x > 0; });
   if (tips.length) M.tips[sp] = [Math.min.apply(null, tips), Math.max.apply(null, tips)];
@@ -1082,10 +1083,12 @@ function syncDay_(sp, TODAY, now, M, recheck) {
     });
     live = {day: TODAY, at: now, g: g};
   }
+  // a second read that missed a game never replaces the good copy: it's tried again next time
+  if (recheck && evs.length && !allPost) return {live: null, msg: 'recheck skipped, a game did not answer'};
   var d = M.days[sp] || (M.days[sp] = {}), final = allPost || (!evs.length && sp < TODAY);
   if (final && !d.final) d.finalAt = now;
   d.final = final;
-  if (final && !d.hist) {
+  if (final && (!d.hist || recheck)) {
     var H = mergeHist_(pieces);
     if (H.g.length) putDoc_('hist', SEASON + '_d' + sp, {season: SEASON, sp: sp, at: now, g: H.g, p: H.p, l: H.l, s: H.s});
     d.hist = true;

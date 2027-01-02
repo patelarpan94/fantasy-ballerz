@@ -49,7 +49,7 @@ DW.ow={name:"Opponent watch",desc:"Your opponent's moves this matchup, what each
     return head+list+counter+`<p class="dsm muted">Chance change = your win chance with the move vs without it. Uses real box scores for games already played and projections for the rest.</p>`;}};
 // new opponent moves become a dashboard alert until you tap Got it
 {const _a=dashAlerts;dashAlerts=function(T){const out=_a.apply(this,arguments);try{if(T&&T===myTeamNum()){const r=dOppWatch(T);if(r&&r.moves.length){const seen=new Set(owSeen()),f=r.moves.filter(m=>!seen.has(m.k));
-  if(f.length){const m=f[0],dw=m.wpWith!=null&&m.wpWo!=null?m.wpWith-m.wpWo:0;out.push({lv:"warn",t:`${dShort(r.opp)} ${owLine(m.t)}${f.length>1?` (+${f.length-1} more)`:""}. Your win chance ${dw<-.005?"dropped "+Math.abs(dPct(dw))+"%":dw>.005?"went up "+dPct(dw)+"%":"barely moved"}. See Opponent watch.`,go:["dash",""]});}}}}catch(e){}return out;};}
+  if(f.length){const m=f[0],dw=m.wpWith!=null&&m.wpWo!=null?m.wpWith-m.wpWo:0;out.push({lv:"warn",t:`${dShort(r.opp)} ${owLine(m.t)}${f.length>1?` (+${f.length-1} more)`:""}. Your win chance ${dw<-.005?"dropped "+Math.abs(dPct(dw))+"%":dw>.005?"went up "+dPct(dw)+"%":"barely moved"}. See Opponent watch.`,go:["dash","ow"]});}}}}catch(e){}return out;};}
 document.addEventListener("click",e=>{if(nav!=="dash")return;let b;
   if((b=e.target.closest("[data-owseen]"))){e.stopPropagation();const r=dOppWatch(dashT());if(r)owMark(r.moves.map(m=>m.k));dashDraw();try{dashBadge();}catch(x){}return;}
   if((b=e.target.closest("[data-owt]"))){e.stopPropagation();const o=PLO(),c={...o.c};b.dataset.owt.split("|").forEach(k=>c[k]="t");dPlanSave({...o,c});const r=dOppWatch(dashT());if(r)owMark(r.moves.map(m=>m.k));dashDraw();try{dashBadge();}catch(x){}return;}

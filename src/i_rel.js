@@ -4,6 +4,15 @@
    Every change gets the next ID (BUG - 001, BUG - 002, ...), never reused.
    ============================================================================ */
 const RELEASES=[
+  {v:"3.16",date:"2027-01-02",title:"Matchup story, scroll motion and new tools",notes:[
+    ["457","New","Analytics › Schedule luck: replays every finished matchup against the whole league. It shows each team's record if everyone played everyone, who got a kind or a tough schedule, and a week-by-week list for the team picked at the top."],
+    ["458","New","League › Standings has Magic numbers: how far each team is from the playoff line, how many category wins lock a spot no matter what anyone else does, who has clinched or is out, and the matchups left between teams near the line."],
+    ["459","New","League › Transactions lists Stat corrections: what the NBA changed in a box score after the game, and any category result that flipped because of it. It fills in as finished days are read again. That second read also never replaces a good box score with a half-loaded one."],
+    ["460","New","Find anything: one search for players, teams, every page and your dashboard tiles. Tap the magnifier, More on a phone, or press K."],
+    ["461","New","Pages move as you scroll: sections rise into place, rows follow one after another, bars grow and numbers count up. A thin line under the header shows how far down you are. Display › Motion has a Calm setting, and Reduce Motion on your device is respected."],
+    ["462","New","Matchup story: a full-screen page on Matchup and the Dashboard that plays your matchup as you scroll, or by itself with Play. Works for live and finished matchups."],
+    ["463","Fix","On the Dashboard, the Fix button on the First to the wire and Opponent watch alerts did nothing. It now says See and takes you to that tile, on the right tab."],
+    ["464","Fix","The ✕ in the player search box showed even when the box was empty, and did nothing. It only shows when there's something to clear."]]},
   {v:"3.15",date:"2027-01-01",title:"Standings match ESPN",notes:[
     ["452","Fix","The NBA Cup final (Spurs vs Celtics, Dec 11) counted toward matchup 8, but it doesn't count on ESPN. It's left out now (it stays in History), so matchup 8 results and the standings match ESPN."],
     ["453","Fix","The NBA fixes box scores a day or two later (a block or a rebound added), and ESPN counts those stat corrections. The app never read a finished day again, so a few categories (for example a 15-15 BLK tie in matchup 10) came out different. Every finished day is now read once more about a day later, and all past days get re-read once."],
